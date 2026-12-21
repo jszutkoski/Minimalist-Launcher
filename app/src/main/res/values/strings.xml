@@ -190,10 +190,6 @@
     <string name="contacts">Contacts in search</string>
     <string name="contacts_desc">Type a name to call, text or open a WhatsApp chat</string>
     <string name="grant_contacts">Tap to allow contacts</string>
-    <string name="standby_log">Bedside clock log</string>
-    <string name="standby_log_value">Tap to copy</string>
-    <string name="standby_log_desc">The clock\'s last steps, to find out what your phone\'s Android does around it. Nothing on the screen is kept</string>
-    <string name="standby_log_copied">Log copied</string>
     <string name="next_alarm">Next alarm %1$s</string>
     <string name="charger_waiting">Notifications waiting</string>
     <string name="standby_charging">Clock on the charger</string>

@@ -8,7 +8,7 @@ import android.content.IntentFilter
 /**
  * The screen going off, the phone unlocking and the charger plugged in: what brings up the
  * bedside clocks. On the charger the night's clock comes each time the phone locks
- * ([ChargerActivity]); elsewhere, with "Standby on every wake", the bedside clock goes on top
+ * ([ChargerActivity]); elsewhere, with "Clock when the screen turns on", the bedside clock goes on top
  * each time the screen turns off.
  *
  * Heard by [LockService] when it is on. Without it, by the home app's own process: Android lets
@@ -19,7 +19,6 @@ class ScreenEvents(private val fromHome: Boolean = false) : BroadcastReceiver() 
     override fun onReceive(context: Context, intent: Intent) {
         // The service hears it too, and goes further: it can lock.
         if (fromHome && LockService.running) return
-        StandbyLog.note(context, "${if (fromHome) "home" else "service"} ${intent.action?.substringAfterLast('.')}")
         when (intent.action) {
             Intent.ACTION_USER_PRESENT -> {
                 MainActivity.onUnlocked()
