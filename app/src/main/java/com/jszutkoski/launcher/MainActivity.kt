@@ -128,8 +128,8 @@ class MainActivity : Activity(), SwipeLayout.Listener, AppDrawerView.Callbacks {
         // Only rebuilt when a setting, name or pinned app changed since the last time, so
         // coming back from an app costs next to nothing before home can draw. Back from
         // settings, the weather and screen time (as last read) are in place for that first
-        // frame too.
-        if (stale) render()
+        // frame too. Apps may have been renamed as well, by a settings file.
+        if (stale) repo.rebuild()
         setDefault.visibility = if (SystemActions.isDefaultHome(this)) View.GONE else View.VISIBLE
         showAccessibleRow()
         applyStatusBar()

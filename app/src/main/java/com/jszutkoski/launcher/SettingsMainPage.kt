@@ -20,6 +20,13 @@ class SettingsMainPage(activity: SettingsActivity) : SettingsPage(activity) {
                 label = { it?.label ?: getString(R.string.language_system) },
             ) { AppLanguage.set(activity, it) }
         }
+        val copy = getString(R.string.settings_copy)
+        row(copy, getString(R.string.settings_copy_value)) {
+            val sheet = Sheet(activity, copy)
+            sheet.option(getString(R.string.settings_save), note = getString(R.string.settings_save_note)) { SettingsFile.askWhereToSave(activity) }
+            sheet.option(getString(R.string.settings_restore), note = getString(R.string.settings_restore_note)) { SettingsFile.askWhichToOpen(activity) }
+            showSheet(sheet, copy)
+        }
         row(getString(R.string.privacy), getString(R.string.privacy_value)) { SystemActions.openPrivacyPolicy(activity) }
     }
 }

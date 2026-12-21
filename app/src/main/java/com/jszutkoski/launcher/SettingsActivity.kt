@@ -9,8 +9,10 @@ import android.os.Bundle
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import java.util.concurrent.Executors
 
 /** Settings: the page in front, the way in and back out, and Android's permission prompt. */
 class SettingsActivity : Activity() {
@@ -68,7 +70,21 @@ class SettingsActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         SystemActions.onHomeAnswer(this, requestCode, resultCode)
+        SettingsFile.onAnswer(applicationContext, requestCode, resultCode, data)?.let { work ->
+            background.execute {
+                val outcome = work()
+                runOnUiThread {
+                    Toast.makeText(applicationContext, outcome, Toast.LENGTH_LONG).show()
+                    if (isDestroyed) return@runOnUiThread
+                    // Names may have changed too; this draws the page again.
+                    repo.rebuild()
+                }
+            }
+        }
     }
+
+    /** For the settings file; let finish, even when settings close meanwhile. */
+    private val background = Executors.newSingleThreadExecutor()
 
     /** One of Android's own dialogs, which goes with the screen. */
     private var dialog: Dialog? = null
@@ -81,6 +97,7 @@ class SettingsActivity : Activity() {
     override fun onDestroy() {
         Sheet.dismissAll(this)
         dialog?.dismiss()
+        background.shutdown()
         repo.stop()
         super.onDestroy()
     }

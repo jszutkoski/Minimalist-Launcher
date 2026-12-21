@@ -148,6 +148,16 @@
     <string name="restricted_title">Configuração restrita?</string>
     <string name="restricted_value">Abrir informações do app</string>
     <string name="restricted_desc">Se o Android disser \"O acesso do app foi negado\": tente uma vez, abra as informações do app, toque em ⋮ e escolha \"Permitir configurações restritas\"</string>
+    <string name="settings_copy">Cópia das configurações</string>
+    <string name="settings_copy_value">Salvar em um arquivo ou trazer de volta</string>
+    <string name="settings_save">Salvar em um arquivo</string>
+    <string name="settings_save_note">Apps fixados, renomeados e ocultos, limites e todas as opções, onde você escolher</string>
+    <string name="settings_restore">Trazer de um arquivo</string>
+    <string name="settings_restore_note">Substitui o que está configurado aqui. Em outro celular, as permissões do Android precisam ser dadas de novo, e os apps que ele não tem ficam de fora até serem instalados</string>
+    <string name="settings_saved">Configurações salvas</string>
+    <string name="settings_not_saved">Não foi possível salvar o arquivo</string>
+    <string name="settings_restored">Configurações restauradas</string>
+    <string name="settings_not_restored">Este não é um arquivo de configurações do Minimalist, ou não foi possível lê-lo</string>
     <string name="privacy">Privacidade</string>
     <string name="privacy_value">O que o Minimalist lê e para onde vai</string>
     <string name="language">Idioma</string>
