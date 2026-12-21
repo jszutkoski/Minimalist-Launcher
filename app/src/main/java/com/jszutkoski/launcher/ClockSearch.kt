@@ -1,6 +1,7 @@
 package com.jszutkoski.launcher
 
 import java.util.Calendar
+import java.util.Locale
 
 /** What the clock app can be asked from the search. */
 sealed interface ClockCommand {
@@ -146,13 +147,15 @@ object ClockSearch {
         if (valid && total in 1..MAX_TIMER_SECONDS) ClockCommand.Timer(total) else null
 
     /**
-     * "7", "7:30", "7h", "7h30", "19:45", "7am", "7:30 pm", "7 da noite", "meio-dia". A bare
+     * "7", "7:30", "7h", "7h30", "19:45", "7am", "7:30 pm", "7 da noite", "7 e meia", "meio-dia". A bare
      * number is an hour after an alarm word, and nothing on its own.
      */
     private fun alarm(text: String, bare: Boolean): ClockCommand.Alarm? {
         when (text) {
             "meio dia", "noon" -> return ClockCommand.Alarm(12, 0)
+            "meio dia meia" -> return ClockCommand.Alarm(12, 30)
             "meia noite", "midnight" -> return ClockCommand.Alarm(0, 0)
+            "meia noite meia" -> return ClockCommand.Alarm(0, 30)
         }
         var rest = text
         var later = false
@@ -172,7 +175,8 @@ object ClockSearch {
                 earlier = true
             }
         }
-        val m = timeOfDay.matchEntire(rest.trim()) ?: return null
+        rest = spokenTime(rest.trim(), bare)
+        val m = timeOfDay.matchEntire(rest) ?: return null
         val (h, mark, mm, meridiem) = m.destructured
         // "7" alone could be anything; "7h" or "7:30" is a time.
         if (bare && mark.isEmpty() && meridiem.isEmpty() && !later && !earlier) return null
@@ -193,6 +197,27 @@ object ClockSearch {
         }
         return ClockCommand.Alarm(hour, minute)
     }
+
+    /**
+     * A time as it is said, in figures: "7 meia" (the "e" is gone by now), "7 horas", "7 quinze"
+     * and "half past 7". Two bare numbers, "7 30", are a time only after an alarm word.
+     */
+    private fun spokenTime(text: String, bare: Boolean): String {
+        spokenHalf.matchEntire(text)?.let { return "${it.groupValues[1]}:30" }
+        val hour = text.replace(spokenHours, "h")
+        val m = spokenMinutes.matchEntire(hour) ?: return hour
+        val (h, said) = m.destructured
+        val minute = minuteWords[said] ?: said.takeIf { !bare && it.length == 2 }?.toIntOrNull() ?: return hour
+        return "$h:%02d".format(Locale.ROOT, minute)
+    }
+
+    private val spokenHalf = Regex("half past (\\d{1,2})")
+    private val spokenHours = Regex("\\s*\\b(?:horas|hora|hrs|hr)\\b|(?<=\\d)(?:horas|hora|hrs|hr)\\b")
+    private val spokenMinutes = Regex("(\\d{1,2})\\s*h?\\s+([a-z ]+|\\d{2})")
+    private val minuteWords = mapOf(
+        "cinco" to 5, "dez" to 10, "quinze" to 15, "vinte" to 20, "vinte cinco" to 25, "meia" to 30, "trinta" to 30,
+        "trinta cinco" to 35, "quarenta" to 40, "quarenta cinco" to 45, "cinquenta" to 50, "cinquenta cinco" to 55,
+    )
 
     /** "1 h 30 min", "45 s": the same short units in English and Portuguese. */
     fun describe(seconds: Int): String = listOfNotNull(

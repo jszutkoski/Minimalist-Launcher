@@ -97,7 +97,7 @@
     <string name="set_as_home">Set as home app</string>
     <string name="all_apps">All apps</string>
     <string name="screen_time_today">%1$s today</string>
-    <string name="empty_home">Swipe up for your apps.\nLong-press one to keep it here.</string>
+    <string name="empty_home">Swipe up for your apps.\nLong-press one to keep it here.\nTouch and hold an empty space for the settings.</string>
     <string name="lock_needs_service">Turn on the screen lock in Minimalist settings</string>
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="breathe_in">Breathe in</string>
@@ -227,6 +227,8 @@
     <string name="double_tap">Double-tap to lock</string>
     <string name="double_tap_desc">Double-tap an empty part of the home screen to turn the screen off</string>
     <string name="gestures_help">Swipe up for apps · down for notifications · sideways for the apps chosen above\nType a sum, a setting, a name, \"timer 10 min\", \"alarm 7:30\" or \"yt cake recipe\" in the search\nLong-press an icon at the bottom to change, move or remove it\nPinch for the bedside clock · double-tap to lock (if on)\nLong-press empty space for settings</string>
+    <string name="setting_minimalist" translatable="false">Minimalist</string>
+    <string name="setting_unavailable">This phone has no settings page for %1$s</string>
     <string name="setting_flashlight">Flashlight</string>
     <string name="setting_wifi">Wi-Fi</string>
     <string name="setting_bluetooth">Bluetooth</string>

@@ -208,12 +208,18 @@ object Calculator {
 
 // Contacts -----------------------------------------------------------------------
 
-/** A contact with a phone number; [whatsApp] is the number WhatsApp knows, digits only, when there is one. */
+/** One of a contact's numbers; [kind] is what the address book calls it: mobile, home, work. */
+class Phone(val number: String, val kind: String)
+
+/**
+ * A contact with its [phones], the default one first and then the mobiles, at least one;
+ * [whatsApp] is the number WhatsApp knows, digits only, when there is one.
+ */
 class Contact(
     val id: Long,
     val lookupKey: String,
     val name: String,
-    val phone: String,
+    val phones: List<Phone>,
     val whatsApp: String?,
 ) {
     val searchKey = AppSearch.normalize(name)
@@ -226,13 +232,13 @@ object ContactSearch {
     fun hasAccess(context: Context) =
         context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
-    /** Every contact with a number, one line each, preferring the default and then a mobile number. */
+    /** Every contact with a number, one line each, with all its numbers. */
     fun load(context: Context): List<Contact> {
         if (!hasAccess(context)) return emptyList()
         val resolver = context.contentResolver
 
-        class Row(val lookupKey: String, val name: String, val number: String, val score: Int)
-        val best = HashMap<Long, Row>()
+        class Row(val lookupKey: String, val name: String, val phone: Phone, val score: Int)
+        val rows = HashMap<Long, MutableList<Row>>()
         try {
             resolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -243,6 +249,7 @@ object ContactSearch {
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
                     ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
                     ContactsContract.CommonDataKinds.Phone.TYPE,
+                    ContactsContract.CommonDataKinds.Phone.LABEL,
                 ),
                 null,
                 null,
@@ -255,8 +262,9 @@ object ContactSearch {
                     if (name.isEmpty() || number.isEmpty()) continue
                     val score = (if (cursor.getInt(4) != 0) 2 else 0) +
                         (if (cursor.getInt(5) == ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE) 1 else 0)
-                    val current = best[id]
-                    if (current == null || score > current.score) best[id] = Row(cursor.getString(1).orEmpty(), name, number, score)
+                    val kind = ContactsContract.CommonDataKinds.Phone
+                        .getTypeLabel(context.resources, cursor.getInt(5), cursor.getString(6).orEmpty()).toString()
+                    rows.getOrPut(id, ::mutableListOf) += Row(cursor.getString(1).orEmpty(), name, Phone(number, kind), score)
                 }
             }
         } catch (e: RuntimeException) {
@@ -287,13 +295,16 @@ object ContactSearch {
         val guess = onWhatsApp.isEmpty()
         val country = countryIso(context)
 
-        return best.map { (id, row) ->
+        return rows.map { (id, found) ->
+            val sorted = found.sortedByDescending { it.score }
+            // WhatsApp and synced accounts store the same number again, often written another way.
+            val phones = sorted.map { it.phone }.distinctBy { international(it.number, country) ?: it.number.filter(Char::isDigit) }
             Contact(
                 id = id,
-                lookupKey = row.lookupKey,
-                name = row.name,
-                phone = row.number,
-                whatsApp = onWhatsApp[id] ?: if (guess) international(row.number, country) else null,
+                lookupKey = sorted[0].lookupKey,
+                name = sorted[0].name,
+                phones = phones,
+                whatsApp = onWhatsApp[id] ?: if (guess) international(phones[0].number, country) else null,
             )
         }.sortedBy { it.searchKey }
     }
@@ -331,7 +342,7 @@ object ContactSearch {
 // System settings ----------------------------------------------------------------
 
 /**
- * A page of Android's settings, found by English or Portuguese words; [label] is shown. Several ways in are
+ * A page of Android's settings, or Minimalist's own, found by English or Portuguese words; [label] is shown. Several ways in are
  * tried in order, as phone makers move pages around. [isTorch] switches the flashlight instead.
  */
 class SystemSetting(
@@ -349,6 +360,11 @@ object SettingSearch {
     private fun component(pkg: String, cls: String): () -> Intent = { Intent().setClassName(pkg, cls) }
 
     private val all = listOf(
+        SystemSetting(
+            R.string.setting_minimalist,
+            listOf("minimalist", "configuracoes do minimalist", "minimalist settings", "launcher"),
+            listOf(component("com.jszutkoski.launcher", "com.jszutkoski.launcher.SettingsActivity")),
+        ),
         SystemSetting(R.string.setting_flashlight, listOf("flashlight", "lanterna", "torch", "luz", "flash"), isTorch = true),
         SystemSetting(
             R.string.setting_wifi,

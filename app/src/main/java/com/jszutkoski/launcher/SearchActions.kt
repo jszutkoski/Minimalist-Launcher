@@ -86,19 +86,31 @@ class SearchActions(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) toast(activity.getString(R.string.copied, value))
     }
 
+    /** Every number has its own call; a message, with more than one, asks which first. */
     private fun showContact(contact: Contact) {
-        fun open(action: String, scheme: String) =
-            SystemActions.start(activity, Intent(action, Uri.fromParts(scheme, contact.phone, null)))
-        Sheet(activity, "${contact.name} · ${contact.phone}").apply {
+        val phones = contact.phones
+        val single = phones.singleOrNull()
+        fun call(phone: Phone) = SystemActions.start(activity, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone.number, null)))
+        fun message(phone: Phone) = SystemActions.start(activity, Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone.number, null)))
+        Sheet(activity, if (single != null) "${contact.name} · ${single.number}" else contact.name).apply {
             if (contact.whatsApp != null && whatsAppPackage() != null) option("WhatsApp") { whatsApp(contact) }
-            option(activity.getString(R.string.contact_call)) { open(Intent.ACTION_DIAL, "tel") }
-            option(activity.getString(R.string.contact_message)) { open(Intent.ACTION_SENDTO, "smsto") }
+            phones.forEach { phone ->
+                option(activity.getString(R.string.contact_call), note = if (single != null) null else "${phone.kind} · ${phone.number}") { call(phone) }
+            }
+            option(activity.getString(R.string.contact_message)) {
+                if (single != null) message(single) else pickPhone(phones, ::message)
+            }
             // No lookup key, no card to open.
             ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)?.let { card ->
                 option(activity.getString(R.string.contact_card)) { SystemActions.start(activity, Intent(Intent.ACTION_VIEW, card)) }
             }
             show()
         }
+    }
+
+    private fun pickPhone(phones: List<Phone>, onPick: (Phone) -> Unit) = Sheet(activity, activity.getString(R.string.contact_message)).run {
+        phones.forEach { phone -> option(phone.number, note = phone.kind) { onPick(phone) } }
+        show()
     }
 
     private fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
@@ -124,6 +136,9 @@ class SearchActions(
             closeDrawer()
             return
         }
-        setting.intents.any { SystemActions.start(activity, it()) }
+        // Phone makers leave pages out, and a phone without NFC has none for it.
+        if (setting.intents.none { SystemActions.start(activity, it()) }) {
+            toast(activity.getString(R.string.setting_unavailable, activity.getString(setting.label)))
+        }
     }
 }
