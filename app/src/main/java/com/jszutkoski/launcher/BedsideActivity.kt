@@ -219,15 +219,7 @@ abstract class BedsideActivity : Activity() {
 
     /** The last reading under the clock, fetched again when it is over half an hour old. */
     protected fun showWeather() {
-        if (!prefs.weather(ClockScreen.STANDBY) || !Weather.hasAccess(this)) {
-            view.showWeather(null)
-            return
-        }
-        view.showWeather(Weather.cached(this))
-        if (Weather.isFresh(this)) return
-        Weather.refresh(this) { now ->
-            if (now != null) runOnUiThread { if (!isDestroyed) view.showWeather(now) }
-        }
+        if (prefs.weather(ClockScreen.STANDBY)) Weather.follow(this, view::showWeather) else view.showWeather(null)
     }
 
     /** The phone app: missed calls come from Android's call service, and belong to it. */
