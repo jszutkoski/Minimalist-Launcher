@@ -107,4 +107,24 @@ class ClockSearchTest {
         assertEquals(listOf(Alarm(22, 0)), parse("alarme às 22h", morning))
         assertEquals(listOf(Alarm(6, 0)), parse("alarme às 6h", morning))
     }
+
+    @Test
+    fun alarmsAsTheyAreSaid() {
+        assertEquals(listOf(Alarm(7, 30)), parse("alarme 7 e meia"))
+        assertEquals(listOf(Alarm(19, 30)), parse("alarme 7 e meia da noite"))
+        assertEquals(listOf(Alarm(7, 30)), parse("alarme às 7 horas e meia"))
+        assertEquals(listOf(Alarm(7, 0)), parse("alarme às 7 horas"))
+        assertEquals(listOf(Alarm(7, 0)), parse("alarme 7 horas da manhã"))
+        assertEquals(listOf(Alarm(6, 45)), parse("alarme 6 e quarenta e cinco"))
+        assertEquals(listOf(Alarm(6, 15)), parse("alarme 6 e quinze"))
+        assertEquals(listOf(Alarm(6, 5)), parse("alarme 6 e cinco"))
+        assertEquals(listOf(Alarm(7, 20)), parse("alarme 7 e 20"))
+        assertEquals(listOf(Alarm(12, 30)), parse("alarme meio-dia e meia"))
+        assertEquals(listOf(Alarm(7, 30)), parse("alarm half past 7"))
+        // Said with no word first, it is still a time; two numbers alone are not.
+        assertEquals(listOf(Alarm(7, 30)), parse("7 e meia"))
+        assertEquals(emptyList<ClockCommand>(), parse("7 30"))
+        assertEquals(emptyList<ClockCommand>(), parse("alarme 25 e meia"))
+        assertEquals(emptyList<ClockCommand>(), parse("7 maravilhas"))
+    }
 }

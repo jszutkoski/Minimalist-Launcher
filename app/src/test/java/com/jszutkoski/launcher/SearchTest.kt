@@ -49,8 +49,8 @@ class SearchTest {
 
     @Test
     fun contactsByNameOrLaterWord() {
-        val maria = Contact(1, "a", "Maria Souza", "1", null)
-        val joao = Contact(2, "b", "João Mariano", "2", null)
+        val maria = Contact(1, "a", "Maria Souza", listOf(Phone("1", "")), null)
+        val joao = Contact(2, "b", "João Mariano", listOf(Phone("2", "")), null)
         assertEquals(listOf(maria, joao), ContactSearch.filter(listOf(joao, maria), "mari"))
         assertEquals(listOf(joao), ContactSearch.filter(listOf(joao, maria), "joao"))
         assertTrue(ContactSearch.filter(listOf(joao, maria), "").isEmpty())

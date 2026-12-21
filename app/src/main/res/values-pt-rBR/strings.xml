@@ -96,7 +96,7 @@
     <string name="set_as_home">Definir como app de início</string>
     <string name="all_apps">Todos os apps</string>
     <string name="screen_time_today">%1$s hoje</string>
-    <string name="empty_home">Deslize para cima para ver seus apps.\nToque e segure um para mantê-lo aqui.</string>
+    <string name="empty_home">Deslize para cima para ver seus apps.\nToque e segure um para mantê-lo aqui.\nToque e segure um espaço vazio para as configurações.</string>
     <string name="lock_needs_service">Ative o bloqueio de tela nas configurações do Minimalist</string>
     <string name="cant_open">Não foi possível abrir %1$s</string>
     <string name="breathe_in">Inspire</string>
@@ -226,6 +226,7 @@
     <string name="double_tap">Toque duplo para bloquear</string>
     <string name="double_tap_desc">Toque duas vezes num espaço vazio da tela inicial para apagar a tela</string>
     <string name="gestures_help">Deslize para cima para os apps · para baixo para as notificações · para os lados para os apps escolhidos acima\nDigite uma conta, uma configuração, um nome, \"timer 10 min\", \"alarme 7:30\" ou \"yt receita de bolo\" na busca\nToque e segure um ícone de baixo para trocar, mover ou tirar\nPinça para o relógio de cabeceira · toque duplo para bloquear (se ligado)\nToque e segure um espaço vazio para as configurações</string>
+    <string name="setting_unavailable">Este celular não tem uma página de configurações para %1$s</string>
     <string name="setting_flashlight">Lanterna</string>
     <string name="setting_wifi">Wi-Fi</string>
     <string name="setting_bluetooth">Bluetooth</string>
