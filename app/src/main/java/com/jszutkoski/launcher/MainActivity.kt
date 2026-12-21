@@ -681,7 +681,7 @@ class MainActivity : Activity(), SwipeLayout.Listener, AppDrawerView.Callbacks {
     /**
      * The breath before [app]. With its day so far already read ([day], for a daily [limit]),
      * the long pause once past the limit; otherwise today's use fills in as soon as it is read,
-     * when screen time shows on home.
+     * when usage access is on.
      */
     private fun showPause(app: App, open: () -> Unit, day: ScreenTime.AppDay? = null, limit: Int? = null) {
         root.gesturesEnabled = false
@@ -689,7 +689,7 @@ class MainActivity : Activity(), SwipeLayout.Listener, AppDrawerView.Callbacks {
         drawer.hideKeyboard()
         val past = if (day != null && limit != null && DailyLimit.isPast(day, limit)) DailyLimit.format(limit) else null
         pause.show(app, day?.let { DailyLimit.usageLine(this, it) }, past, open)
-        if (day != null || !prefs.screenTime(ClockScreen.HOME) || !ScreenTime.hasAccess(this)) return
+        if (day != null || !ScreenTime.hasAccess(this)) return
         background.execute {
             val today = ScreenTime.appToday(this, app.component.packageName)
             runOnUiThread { if (pause.isShowing) pause.setUsage(DailyLimit.usageLine(this, today)) }

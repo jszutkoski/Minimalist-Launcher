@@ -1,5 +1,9 @@
 package com.jszutkoski.launcher
 
+import android.view.View
+import android.view.View.MeasureSpec
+import android.widget.ScrollView
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -39,5 +43,36 @@ class SheetTest {
         assertTrue(ran)
         assertTrue(closed)
         assertFalse(sheet.dialog.isShowing)
+    }
+
+    @Test
+    fun aMenuTallerThanTheScreenScrollsToItsLastOption() {
+        val host = activity()
+        val sheet = Sheet(host, "Menu").apply { (1..14).forEach { option("Option $it") {} } }
+        val card = sheet.column.parent as View
+        // The room a small phone leaves it.
+        val width = host.dp(336)
+        val height = host.dp(600)
+        card.measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST),
+        )
+        card.layout(0, 0, card.measuredWidth, card.measuredHeight)
+        assertEquals(height, card.height)
+        val options = sheet.column.textViews().filter { it.text.startsWith("Option") }
+        assertEquals(options.first().height, options.last().height)
+        assertTrue(options.last().height > 0)
+        assertTrue(card is ScrollView && card.canScrollVertically(1))
+    }
+
+    @Test
+    fun aShortMenuIsOnlyAsTallAsItsOptions() {
+        val sheet = Sheet(activity(), "Menu").apply { option("Only") {} }
+        val card = sheet.column.parent as View
+        card.measure(
+            MeasureSpec.makeMeasureSpec(1_000, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(10_000, MeasureSpec.AT_MOST),
+        )
+        assertEquals(sheet.column.measuredHeight, card.measuredHeight)
     }
 }

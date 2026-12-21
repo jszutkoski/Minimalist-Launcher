@@ -13,9 +13,13 @@ import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.ScrollView
 import android.widget.TextView
 
-/** A floating card at the bottom of the screen: a quiet title and a column of text actions. */
+/**
+ * A floating card at the bottom of the screen: a quiet title and a column of text actions, which
+ * scrolls when it is taller than the screen (a long menu on a small phone, or large text).
+ */
 class Sheet(activity: Activity, title: String?) {
     val dialog = Dialog(activity)
     val column = LinearLayout(activity)
@@ -26,10 +30,6 @@ class Sheet(activity: Activity, title: String?) {
 
     init {
         column.orientation = LinearLayout.VERTICAL
-        column.background = GradientDrawable().apply {
-            setColor(Palette.SURFACE)
-            cornerRadius = activity.dp(28f)
-        }
         column.setPadding(activity.dp(28), activity.dp(22), activity.dp(28), activity.dp(14))
         if (title != null) {
             column.addView(
@@ -40,10 +40,23 @@ class Sheet(activity: Activity, title: String?) {
             )
         }
 
+        // The card stays put, corners and all, while the column scrolls inside it.
+        val card = ScrollView(activity).apply {
+            background = GradientDrawable().apply {
+                setColor(Palette.SURFACE)
+                cornerRadius = activity.dp(28f)
+            }
+            clipToOutline = true
+            isVerticalScrollBarEnabled = false
+            // Fading out at the edge says there is more.
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(activity.dp(32))
+            addView(column, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         val frame = FrameLayout(activity)
         val margin = activity.dp(12)
         frame.setPadding(margin, margin, margin, margin)
-        frame.addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        frame.addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(frame)
@@ -100,6 +113,8 @@ class Sheet(activity: Activity, title: String?) {
             divider = null
             selector = ColorDrawable(0)
             isVerticalScrollBarEnabled = false
+            // A drag on the list scrolls the list first, even when the whole sheet scrolls too.
+            isNestedScrollingEnabled = true
             this.adapter = adapter
             setOnItemClickListener { _, _, position, _ ->
                 onPick(apps[position])

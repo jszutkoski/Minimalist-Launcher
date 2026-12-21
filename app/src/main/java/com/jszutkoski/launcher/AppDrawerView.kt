@@ -248,7 +248,8 @@ class AppDrawerView(context: Context, private val callbacks: Callbacks) : Linear
 
     /**
      * A search in one app, a sum's answer or a timer or alarm, then apps, contacts and settings, the clock app's own
-     * pages for its word alone, and the web last.
+     * pages for its word alone or a day it can't be given, and the web last. The search in one app steps behind an app whose
+     * own name is being typed: "youtube music" is YouTube Music before "music" on YouTube.
      */
     private fun filter(fromTyping: Boolean) {
         val query = search.text.toString()
@@ -260,12 +261,14 @@ class AppDrawerView(context: Context, private val callbacks: Callbacks) : Linear
         val settings = SettingSearch.filter(q).take(MAX_SETTINGS)
         val (pages, clock) = ClockSearch.parse(q).partition { it is ClockCommand.Page }
         val inApp = SearchTarget.parse(q)
+        val named = found.isNotEmpty() && AppSearch.startsWord(found[0].searchKey, q)
         adapter.items = buildList {
-            inApp?.let { add(SearchResult.InApp(it)) }
+            if (!named) inApp?.let { add(SearchResult.InApp(it)) }
             Calculator.evaluate(q, DecimalFormatSymbols.getInstance(numbers).decimalSeparator)
                 ?.let { add(SearchResult.Answer(it, numbers)) }
             clock.mapTo(this, SearchResult::Clock)
             found.mapTo(this, SearchResult::AppHit)
+            if (named) inApp?.let { add(SearchResult.InApp(it)) }
             people.mapTo(this, SearchResult::ContactHit)
             settings.mapTo(this, SearchResult::SettingHit)
             pages.mapTo(this, SearchResult::Clock)

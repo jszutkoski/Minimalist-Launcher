@@ -1,5 +1,7 @@
 package com.jszutkoski.launcher
 
+import java.util.Calendar
+
 /** What the clock app can be asked from the search. */
 sealed interface ClockCommand {
     /** A countdown of [seconds], started right away. */
@@ -16,6 +18,10 @@ sealed interface ClockCommand {
  * Timers and alarms typed in the search, in English or Portuguese: "timer 10 min", "timer de
  * 1h30", "alarme 7:30", "alarm 7am", "alarme amanhã às 6h". With no word first, only what
  * can't be anything else: "10 min" is a timer and "7:30" an alarm, while "7h" may be either.
+ *
+ * Android's clock takes an alarm's time but not its day: it rings the next time that hour
+ * comes. When the day typed is not that one ("amanhã às 22h" in the morning would ring
+ * tonight), the clock app's alarms page is offered instead, to set the day there.
  */
 object ClockSearch {
     private val timerWords = listOf("timer", "timers", "temporizador", "temporizadores")
@@ -34,8 +40,14 @@ object ClockSearch {
     private val colonDuration = Regex("(\\d{1,2}):(\\d{2})(?::(\\d{2}))?")
     private val timeOfDay = Regex("(\\d{1,2})(?:\\s*([:h])\\s*(\\d{2})?)?\\s*(?:min)?\\s*(am|pm)?")
 
-    /** The timers and alarms this query asks for, most likely first; empty for anything else. */
-    fun parse(query: String): List<ClockCommand> {
+    private val todayWords = setOf("hoje", "today")
+    private val tomorrowWords = setOf("amanha", "tomorrow")
+
+    /**
+     * The timers and alarms this query asks for, most likely first; empty for anything else.
+     * [now] is the time of day, in minutes since midnight.
+     */
+    fun parse(query: String, now: Int = minutesNow()): List<ClockCommand> {
         val words = AppSearch.normalize(query).trim()
             .replace(Regex("[-‐]"), " ")
             .split(Regex("\\s+")).filter(String::isNotEmpty)
@@ -56,13 +68,22 @@ object ClockSearch {
                 if (alarmWords.any { it.startsWith(first) }) return listOf(ClockCommand.Page(alarms = true))
             }
             val rest = amount(words)
-            return listOfNotNull(duration(rest, bare = true), alarm(rest, bare = true))
+            return listOfNotNull(duration(rest, bare = true), alarm(rest, bare = true)?.let { onItsDay(it, words, now) })
         }
         val rest = amount(if (first in kind) words.drop(1) else words.dropLast(1))
         if (rest.isEmpty()) return listOf(ClockCommand.Page(alarms = kind === alarmWords))
-        val command = if (kind === timerWords) duration(rest, bare = false) else alarm(rest, bare = false)
+        val command = if (kind === timerWords) duration(rest, bare = false) else alarm(rest, bare = false)?.let { onItsDay(it, words, now) }
         return listOfNotNull(command)
     }
+
+    /** [alarm] if it would ring on the day the [words] name, if any; otherwise the alarms page. */
+    private fun onItsDay(alarm: ClockCommand.Alarm, words: List<String>, now: Int): ClockCommand {
+        val ringsToday = alarm.hour * 60 + alarm.minute > now
+        val wrongDay = if (ringsToday) words.any { it in tomorrowWords } else words.any { it in todayWords }
+        return if (wrongDay) ClockCommand.Page(alarms = true) else alarm
+    }
+
+    private fun minutesNow() = Calendar.getInstance().run { get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE) }
 
     /** The words that give the amount, with the fillers gone and the spoken halves as numbers. */
     private fun amount(words: List<String>): String = words

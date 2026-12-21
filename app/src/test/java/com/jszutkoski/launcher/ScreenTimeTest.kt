@@ -93,4 +93,38 @@ class ScreenTimeTest {
         assertFalse(DailyLimit.isPast(ScreenTime.AppDay(29 * 60_000L, 3), 30))
         assertTrue(DailyLimit.isPast(ScreenTime.AppDay(30 * 60_000L, 3), 30))
     }
+
+    private fun stop(activity: String, time: Long) = Change(activity, false, time, stopped = true)
+
+    /** A product opened from another: the first screen's stop comes after the second is in front. */
+    private val sameScreenTwice = listOf(
+        on("a", midnight + 100), off("a", midnight + 200), on("a", midnight + 250), stop("a", midnight + 300),
+    )
+
+    @Test
+    fun aScreenOpeningAnotherOfItsKindKeepsCounting() {
+        val changes = sameScreenTwice + off("a", midnight + 9_250) + stop("a", midnight + 9_300)
+        assertEquals(9_100L, ScreenTime.foreground(changes, midnight, now))
+    }
+
+    @Test
+    fun aScreenOpeningAnotherOfItsKindIsOneOpening() {
+        val changes = sameScreenTwice + off("a", midnight + 8_000) + on("b", midnight + 8_050)
+        assertEquals(1, ScreenTime.opens(changes, midnight))
+    }
+
+    @Test
+    fun aCrashStopsWithNoPauseAndStillCloses() {
+        val changes = listOf(on("a", midnight + 100), stop("a", midnight + 400))
+        assertEquals(300L, ScreenTime.foreground(changes, midnight, now))
+    }
+
+    @Test
+    fun aDialogOnTopDoesNotHideALaterCrash() {
+        // Paused under a dialog and back, with no stop; a minute later it crashes.
+        val changes = listOf(
+            on("a", midnight + 100), off("a", midnight + 200), on("a", midnight + 300), stop("a", midnight + 60_300),
+        )
+        assertEquals(60_100L, ScreenTime.foreground(changes, midnight, midnight + 100_000))
+    }
 }
