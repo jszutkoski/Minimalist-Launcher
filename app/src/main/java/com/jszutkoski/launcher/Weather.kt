@@ -1,6 +1,7 @@
 package com.jszutkoski.launcher
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.icu.util.LocaleData
@@ -59,6 +60,22 @@ object Weather {
     }
 
     fun isFresh(context: Context) = System.currentTimeMillis() - readingTime(context) < FRESH_MS
+
+    /**
+     * Shows the last reading, then a new one when that is over half an hour old; null without
+     * access to the place. For whichever clock has the weather turned on.
+     */
+    fun follow(activity: Activity, show: (Now?) -> Unit) {
+        if (!hasAccess(activity)) {
+            show(null)
+            return
+        }
+        show(cached(activity))
+        if (isFresh(activity)) return
+        refresh(activity) { now ->
+            if (now != null) activity.runOnUiThread { if (!activity.isDestroyed) show(now) }
+        }
+    }
 
     /** When the last reading was taken, or never if it was in the other unit. */
     private fun readingTime(context: Context): Long {
