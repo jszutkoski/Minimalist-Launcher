@@ -27,7 +27,7 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
         // The service, or home without it, is what hears the phone lock and lights the clock.
         permissionRow(
             title = getString(R.string.standby_charging),
-            description = getString(R.string.standby_charging_desc),
+            description = withoutService(R.string.standby_charging_desc, R.string.standby_charging_home),
             enabled = prefs.standbyWhenCharging,
             granted = ScreenEvents.canCome(activity),
             missing = getString(R.string.grant_accessibility),
@@ -36,18 +36,27 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
         )
         permissionRow(
             title = getString(R.string.standby_wake),
-            description = getString(R.string.standby_wake_desc),
+            description = withoutService(R.string.standby_wake_desc, R.string.standby_wake_home),
             enabled = prefs.standbyOnWake,
             granted = ScreenEvents.canCome(activity),
             missing = getString(R.string.grant_accessibility),
             setEnabled = { prefs.standbyOnWake = it },
             grant = { askForAccessibility { prefs.standbyOnWake = false } },
         )
-        row(
+        choiceRow(
             getString(R.string.standby_brightness),
-            brightness(prefs.standbyBrightness),
-            getString(R.string.standby_brightness_desc),
-        ) { prefs.standbyBrightness = next(prefs.standbyBrightness) }
+            StandbyBrightness.entries,
+            prefs.standbyBrightness,
+            label = ::brightness,
+            description = getString(R.string.standby_brightness_desc),
+            note = {
+                when (it) {
+                    StandbyBrightness.SYSTEM -> getString(R.string.brightness_system_note)
+                    StandbyBrightness.BY_HOUR -> getString(R.string.brightness_by_hour_note)
+                    else -> null
+                }
+            },
+        ) { prefs.standbyBrightness = it }
         val muted = prefs.standbyMuted.count { pkg -> repo.apps.any { it.component.packageName == pkg } }
         row(
             getString(R.string.standby_icons),
@@ -161,9 +170,16 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
             if (!muted.remove(pkg)) muted += pkg
             prefs.standbyMuted = muted.toSet()
         }
-        sheet.onDismiss = { render() }
-        sheet.show()
+        showSheet(sheet, getString(R.string.standby_icons))
     }
+
+    /** What a clock does, and what it can't do ([limits]) while only being the home app brings it. */
+    private fun withoutService(description: Int, limits: Int) =
+        if (ScreenEvents.canCome(activity) && !LockService.isEnabled(activity)) {
+            "${getString(description)}. ${getString(limits)}"
+        } else {
+            getString(description)
+        }
 
     private fun brightness(value: StandbyBrightness) = when (value) {
         StandbyBrightness.SYSTEM -> getString(R.string.brightness_system)

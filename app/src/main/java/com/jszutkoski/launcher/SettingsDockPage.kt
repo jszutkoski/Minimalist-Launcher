@@ -27,9 +27,10 @@ class SettingsDockPage(activity: SettingsActivity) : SettingsPage(activity) {
                 },
             )
         }
-        row(getString(R.string.dock_count), dockCount(shown.size)) { pickDockCount(dock) }
+        choiceRow(getString(R.string.dock_count), (0..Prefs.MAX_DOCK).toList(), shown.size, ::dockCount) { dock.setCount(it) }
         shown.forEachIndexed { index, entry ->
-            row(getString(R.string.dock_place, index + 1), dock.label(entry)) { dockOptions(dock, index, shown.size) }
+            val place = getString(R.string.dock_place, index + 1)
+            row(place, dock.label(entry)) { dockOptions(place, dock, index, shown.size) }
         }
         if (!dock.isFull) {
             row(getString(R.string.dock_add), getString(R.string.dock_add_value)) {
@@ -63,14 +64,7 @@ class SettingsDockPage(activity: SettingsActivity) : SettingsPage(activity) {
 
     private fun dockCount(count: Int) = if (count == 0) getString(R.string.dock_count_none) else count.toString()
 
-    private fun pickDockCount(dock: DockApps) {
-        val sheet = Sheet(activity, getString(R.string.dock_count))
-        for (count in 0..Prefs.MAX_DOCK) sheet.option(dockCount(count)) { dock.setCount(count) }
-        sheet.onDismiss = { render() }
-        sheet.show()
-    }
-
-    private fun dockOptions(dock: DockApps, index: Int, count: Int) {
+    private fun dockOptions(place: String, dock: DockApps, index: Int, count: Int) {
         val sheet = Sheet(activity, dock.label(dock.shown()[index]))
         sheet.option(getString(R.string.dock_change_app)) {
             dock.choose(activity, getString(R.string.choose_app)) { entry ->
@@ -81,7 +75,6 @@ class SettingsDockPage(activity: SettingsActivity) : SettingsPage(activity) {
         if (index > 0) sheet.option(getString(R.string.dock_move_left)) { dock.move(index, -1) }
         if (index < count - 1) sheet.option(getString(R.string.dock_move_right)) { dock.move(index, 1) }
         sheet.option(getString(R.string.dock_remove)) { dock.remove(index) }
-        sheet.onDismiss = { render() }
-        sheet.show()
+        showSheet(sheet, place)
     }
 }

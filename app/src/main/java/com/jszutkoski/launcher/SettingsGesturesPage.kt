@@ -30,7 +30,6 @@ class SettingsGesturesPage(activity: SettingsActivity) : SettingsPage(activity) 
             prefs.setSwipeApp(toLeft, app.key)
             sheet.dialog.dismiss()
         }
-        sheet.onDismiss = { render() }
-        sheet.show()
+        showSheet(sheet, title)
     }
 }

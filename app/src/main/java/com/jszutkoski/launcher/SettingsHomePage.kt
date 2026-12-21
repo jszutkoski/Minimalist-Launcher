@@ -3,23 +3,27 @@ package com.jszutkoski.launcher
 /** The home screen: text, alignment, status bar, dots and music. */
 class SettingsHomePage(activity: SettingsActivity) : SettingsPage(activity) {
     override fun build() {
-        row(getString(R.string.text_size), getString(prefs.textSize.label)) {
-            prefs.textSize = next(prefs.textSize)
-        }
-        row(
-            getString(R.string.layout),
-            getString(if (prefs.centerFavorites) R.string.layout_centred else R.string.layout_left),
-            getString(R.string.layout_desc),
-        ) {
-            prefs.centerFavorites = !prefs.centerFavorites
-        }
-        row(
+        choiceRow(getString(R.string.text_size), TextSize.entries, prefs.textSize, { getString(it.label) }) { prefs.textSize = it }
+        choiceRow(
+            getString(R.string.alignment),
+            listOf(true, false),
+            prefs.centerFavorites,
+            label = { centred -> getString(if (centred) R.string.layout_centred else R.string.layout_left) },
+            description = getString(R.string.alignment_desc),
+        ) { prefs.centerFavorites = it }
+        choiceRow(
             getString(R.string.status_bar),
-            getString(prefs.statusBar.label),
-            getString(R.string.status_bar_desc),
-        ) {
-            prefs.statusBar = next(prefs.statusBar)
-        }
+            StatusBarMode.entries,
+            prefs.statusBar,
+            label = { getString(it.label) },
+            note = {
+                when (it) {
+                    StatusBarMode.VISIBLE -> null
+                    StatusBarMode.DIMMED -> getString(R.string.bar_dimmed_note)
+                    StatusBarMode.HIDDEN -> getString(R.string.bar_hidden_note)
+                }
+            },
+        ) { prefs.statusBar = it }
         permissionRow(
             title = getString(R.string.dots),
             description = getString(R.string.dots_desc),

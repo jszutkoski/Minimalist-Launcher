@@ -6,9 +6,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 
 /**
- * The home screen's clock: a live preview, then each choice, going round its values on every
- * tap. The preview keeps the height of the tallest clock there is, with the date and both
- * extra lines, so the rows never move.
+ * The home screen's clock: a live preview, then each choice. The preview keeps the height of
+ * the tallest clock there is, with the date and both extra lines, so the rows never move.
  */
 class SettingsClockPage(activity: SettingsActivity) : SettingsPage(activity) {
     private val preview = ClockPreview(activity, prefs, innerWidth)
@@ -37,23 +36,37 @@ class SettingsClockPage(activity: SettingsActivity) : SettingsPage(activity) {
         )
 
         fun set(change: ClockLook) = prefs.setClockLook(screen, change)
-        row(getString(R.string.home_layout), getString(layout.label), getString(R.string.home_layout_desc)) {
-            prefs.homeLayout = next(layout)
-        }
+        choiceRow(
+            getString(R.string.home_layout),
+            HomeLayout.entries,
+            layout,
+            label = { getString(it.label) },
+            note = { getString(if (it == HomeLayout.PANEL) R.string.layout_panel_note else R.string.layout_classic_note) },
+        ) { prefs.homeLayout = it }
         // The panel is always digital, with the date above.
         val panel = layout == HomeLayout.PANEL
         if (!panel) {
-            row(getString(R.string.clock_design), getString(look.design.label)) { set(look.copy(design = next(look.design))) }
+            choiceRow(
+                getString(R.string.clock_design),
+                ClockDesign.entries,
+                look.design,
+                label = { getString(it.label) },
+                note = { getString(if (it == ClockDesign.ANALOG) R.string.clock_analog_note else R.string.clock_digital_note) },
+            ) { set(look.copy(design = it)) }
         }
         // Each weight's name is written in that weight.
-        row(
+        choiceRow(
             getString(R.string.clock_weight),
-            getString(look.weight.label),
-            valueFace = ClockFont.at(activity, look.weight.weight),
-        ) { set(look.copy(weight = next(look.weight))) }
-        row(getString(R.string.clock_size), getString(look.size.label)) { set(look.copy(size = next(look.size))) }
+            ClockWeight.entries,
+            look.weight,
+            label = { getString(it.label) },
+            face = { ClockFont.at(activity, it.weight) },
+        ) { set(look.copy(weight = it)) }
+        choiceRow(getString(R.string.clock_size), SizeStep.entries, look.size, { getString(it.label) }) { set(look.copy(size = it)) }
         if (!panel) {
-            row(getString(R.string.date_position), getString(look.date.label)) { set(look.copy(date = next(look.date))) }
+            choiceRow(getString(R.string.date_position), DatePosition.entries, look.date, { getString(it.label) }) {
+                set(look.copy(date = it))
+            }
         }
         weatherRow(screen)
         permissionRow(

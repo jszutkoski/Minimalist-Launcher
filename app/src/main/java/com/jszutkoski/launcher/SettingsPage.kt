@@ -48,6 +48,8 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
             setOnClickListener {
                 val before = activity.renders
                 onClick()
+                // A sheet asks something first, and brings the page up to date when it closes.
+                if (Sheet.isOpen(activity)) return@setOnClickListener
                 // Unless the tap itself already did: opening a page, say.
                 if (activity.renders == before) render()
                 // The page is built anew: TalkBack's focus goes back to this row, which reads
@@ -55,7 +57,13 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
                 refocus(title)
             }
         }
-        row.addView(text(title, 20f).apply { isDuplicateParentStateEnabled = true })
+        row.addView(
+            text(title, 20f).apply {
+                isDuplicateParentStateEnabled = true
+                // Whole, on a second line when the text is large.
+                isSingleLine = false
+            },
+        )
         row.addView(
             text(value, 15f, Palette.SECONDARY, 400).apply {
                 isDuplicateParentStateEnabled = true
@@ -74,6 +82,36 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
             )
         }
         content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /**
+     * A row with one value out of [options]: a tap lists them all, the current one marked, each
+     * with a [note] where its name needs one.
+     */
+    protected fun <T> choiceRow(
+        title: String,
+        options: List<T>,
+        current: T,
+        label: (T) -> String,
+        description: String? = null,
+        note: (T) -> String? = { null },
+        face: (T) -> Typeface? = { null },
+        onPick: (T) -> Unit,
+    ) = row(title, label(current), description, face(current)) {
+        val sheet = Sheet(activity, title)
+        options.forEach { option ->
+            sheet.choice(label(option), option == current, note(option), face(option)) { onPick(option) }
+        }
+        showSheet(sheet, title)
+    }
+
+    /** Shows a [sheet] opened from the row titled [title], and goes back to that row, up to date, once it closes. */
+    protected fun showSheet(sheet: Sheet, title: String) {
+        sheet.onDismiss = {
+            render()
+            refocus(title)
+        }
+        sheet.show()
     }
 
     /** Puts TalkBack's focus on the row titled [title], when TalkBack is on. */
@@ -97,7 +135,7 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
     /**
      * A switch for a feature that also needs a permission from Android. Turning it on
      * sends you to grant the permission when it is missing; while it stays missing the
-     * row says so, and tapping goes back there instead of switching off.
+     * row says so, and tapping asks whether to allow it or turn the feature back off.
      */
     protected fun permissionRow(
         title: String,
@@ -119,7 +157,12 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
                     setEnabled(true)
                     if (!granted) grant()
                 }
-                !granted -> grant()
+                !granted -> {
+                    val sheet = Sheet(activity, title)
+                    sheet.option(getString(R.string.permission_allow), action = grant)
+                    sheet.option(getString(R.string.permission_turn_off), Palette.SECONDARY) { setEnabled(false) }
+                    showSheet(sheet, title)
+                }
                 else -> setEnabled(false)
             }
         }
@@ -168,10 +211,6 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
     }
 
     protected fun onOff(value: Boolean) = getString(if (value) R.string.on else R.string.off)
-
-    /** The value after [value], back to the first after the last. */
-    protected inline fun <reified T : Enum<T>> next(value: T): T =
-        enumValues<T>().let { it[(value.ordinal + 1) % it.size] }
 
     /** The width inside the page's margins. */
     protected val innerWidth get() = activity.resources.displayMetrics.widthPixels - 2 * dp(SIDE_MARGIN_DP)
