@@ -65,6 +65,15 @@ class Prefs(context: Context) {
     private val prefs = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
     private val names = context.getSharedPreferences("names", Context.MODE_PRIVATE)
 
+    init {
+        // The clock on the charger used to be on from the start: phones that already had
+        // Minimalist keep it, and only new ones start with it off. Settled the first time the
+        // app runs, before anything else is stored, as a later update would look the same.
+        if (!prefs.contains(KEY_STANDBY)) {
+            prefs.edit().putBoolean(KEY_STANDBY, prefs.all.isNotEmpty() || wasUpdated(context)).apply()
+        }
+    }
+
     // Kept here: SharedPreferences only holds its listeners weakly.
     private var changeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
@@ -185,8 +194,25 @@ class Prefs(context: Context) {
 
     /** The bedside clock lit over the lock screen each time the phone locks on the charger. */
     var standbyWhenCharging: Boolean
-        get() = prefs.getBoolean(KEY_STANDBY, true)
+        get() = prefs.getBoolean(KEY_STANDBY, false)
         set(value) = prefs.edit().putBoolean(KEY_STANDBY, value).apply()
+
+    var chargerSchedule: ChargerSchedule
+        get() = choice(KEY_CHARGER_SCHEDULE, ChargerSchedule.ALL_DAY)
+        set(value) = prefs.edit().putInt(KEY_CHARGER_SCHEDULE, value.ordinal).apply()
+
+    /** The hours of one's own, kept while another schedule is chosen. */
+    var chargerOwnHours: DayHours
+        get() = DayHours(prefs.getInt(KEY_CHARGER_FROM, 22 * 60), prefs.getInt(KEY_CHARGER_TO, 7 * 60))
+        set(value) = prefs.edit().putInt(KEY_CHARGER_FROM, value.from).putInt(KEY_CHARGER_TO, value.to).apply()
+
+    /** When the clock on the charger may show, by the schedule chosen. */
+    val chargerHours: DayHours
+        get() = when (chargerSchedule) {
+            ChargerSchedule.ALL_DAY -> DayHours.ALL_DAY
+            ChargerSchedule.NIGHT -> DayHours.NIGHT
+            ChargerSchedule.CUSTOM -> chargerOwnHours
+        }
 
     var standbyBrightness: StandbyBrightness
         get() = choice(KEY_STANDBY_BRIGHTNESS, StandbyBrightness.SYSTEM)
@@ -274,6 +300,10 @@ class Prefs(context: Context) {
     }
 
     companion object {
+        /** Installed over an earlier version, rather than for the first time. */
+        private fun wasUpdated(context: Context) =
+            context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
+
         /** In [dockApps], the camera: whichever app Android opens for a photo. */
         const val DOCK_CAMERA = "camera"
         const val MAX_DOCK = 6
@@ -297,6 +327,9 @@ class Prefs(context: Context) {
         private const val KEY_DOUBLE_TAP_LOCK = "double_tap_lock"
         private const val KEY_DOCK = "dock_"
         private const val KEY_STANDBY = "standby"
+        private const val KEY_CHARGER_SCHEDULE = "charger_schedule"
+        private const val KEY_CHARGER_FROM = "charger_from"
+        private const val KEY_CHARGER_TO = "charger_to"
         private const val KEY_STANDBY_ON_WAKE = "standby_on_wake"
         private const val KEY_NOTIFICATION_DOTS = "notification_dots"
         private const val KEY_LOCK_SCREEN_GLYPHS = "lock_screen_glyphs"

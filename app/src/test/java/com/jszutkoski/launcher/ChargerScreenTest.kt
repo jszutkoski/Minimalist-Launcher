@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.ImageView
+import java.util.Calendar
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -374,5 +375,65 @@ class ChargerScreenTest {
         ChargerActivity.onPlugged(app)
         app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
         assertTrue(startedClock() != null)
+    }
+
+    /** Hours of one's own around now, or as far from it as the day allows. */
+    private fun hours(now: Boolean) {
+        val minute = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val start = if (now) minute - 60 else minute + 660
+        Prefs(app).chargerSchedule = ChargerSchedule.CUSTOM
+        Prefs(app).chargerOwnHours = DayHours((start + 1440) % 1440, (start + 120) % 1440)
+    }
+
+    @Test
+    fun itComesOnlyWithinItsHours() {
+        Prefs(app).standbyWhenCharging = true
+        phone(secure = true, locked = true)
+        charging()
+        hours(now = false)
+        assertFalse(ChargerActivity.wanted(app))
+        ChargerActivity.onPlugged(app)
+        assertNull(startedClock())
+        hours(now = true)
+        assertTrue(ChargerActivity.wanted(app))
+        ChargerActivity.onPlugged(app)
+        assertTrue(startedClock() != null)
+    }
+
+    @Test
+    fun whenItsHoursEndTheLockScreenComesBack() {
+        phone(secure = true, locked = true)
+        charging()
+        hours(now = true)
+        val clock = open()
+        app.sendBroadcast(Intent(Intent.ACTION_TIME_TICK))
+        idle()
+        assertFalse(clock.isFinishing)
+        hours(now = false)
+        app.sendBroadcast(Intent(Intent.ACTION_TIME_TICK))
+        idle()
+        assertTrue(clock.isFinishing)
+    }
+
+    @Test
+    fun aNewPhoneStartsWithoutIt() {
+        assertFalse(Prefs(app).standbyWhenCharging)
+        // A later update changes nothing.
+        updated()
+        assertFalse(Prefs(app).standbyWhenCharging)
+    }
+
+    @Test
+    fun aPhoneThatAlreadyHadItKeepsIt() {
+        app.getSharedPreferences("launcher", Context.MODE_PRIVATE).edit().clear().commit()
+        updated()
+        assertTrue(Prefs(app).standbyWhenCharging)
+    }
+
+    private fun updated() {
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).apply {
+            firstInstallTime = 1_000
+            lastUpdateTime = 2_000
+        }
     }
 }

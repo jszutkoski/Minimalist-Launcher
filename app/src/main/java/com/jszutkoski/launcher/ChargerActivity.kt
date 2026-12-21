@@ -62,7 +62,7 @@ class ChargerActivity : BedsideActivity() {
     }
 
     // Never lit over an unlocked phone, where anyone could pull down the notifications.
-    override fun mayShow() = canShow(this)
+    override fun mayShow() = canShow(this) && prefs.chargerHours.isNow()
 
     override fun onShown() {
         showing = true
@@ -73,10 +73,14 @@ class ChargerActivity : BedsideActivity() {
     override fun onScreenOn() = handler.removeCallbacks(unlockUnanswered)
 
     /**
-     * The alarm, which drops its weekday once it is less than a day away, and the weather, as the
+     * Its hours over, the lock screen under it. Until then, the alarm, which drops its weekday once it is less than a day away, and the weather, as the
      * clock stays up all night without ever coming back to the front.
      */
     override fun onMinute() {
+        if (!prefs.chargerHours.isNow()) {
+            finish()
+            return
+        }
         showAlarm()
         if (showing) showWeather()
     }
@@ -173,8 +177,11 @@ class ChargerActivity : BedsideActivity() {
             return keyguard.isKeyguardLocked || !keyguard.isDeviceSecure
         }
 
-        /** Turned on in settings, and on the charger now. */
-        fun wanted(context: Context): Boolean = Prefs(context).standbyWhenCharging && BatteryState.now(context)?.plugged == true
+        /** Turned on in settings, and within its hours. */
+        private fun isOn(context: Context) = Prefs(context).run { standbyWhenCharging && chargerHours.isNow() }
+
+        /** On, and on the charger now. */
+        fun wanted(context: Context): Boolean = isOn(context) && BatteryState.now(context)?.plugged == true
 
         /**
          * At screen off on the charger (Minimalist's accessibility service hears it): the phone
@@ -213,7 +220,7 @@ class ChargerActivity : BedsideActivity() {
         /** Plugged in while locked: the clock for the night, without waiting for the screen to go off. */
         fun onPlugged(context: Context) {
             val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return
-            if (keyguard.isKeyguardLocked && Prefs(context).standbyWhenCharging && !LockService.inCall(context)) {
+            if (keyguard.isKeyguardLocked && isOn(context) && !LockService.inCall(context)) {
                 startWhenLocked(context, plugging = true)
             }
         }

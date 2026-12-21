@@ -34,6 +34,7 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
             setEnabled = { prefs.standbyWhenCharging = it },
             grant = { askForAccessibility { prefs.standbyWhenCharging = false } },
         )
+        if (prefs.standbyWhenCharging) chargerHours()
         permissionRow(
             title = getString(R.string.standby_wake),
             description = withoutService(R.string.standby_wake_desc, R.string.standby_wake_home),
@@ -91,6 +92,29 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
                 Toast.makeText(activity, R.string.standby_log_copied, Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    /** When the clock on the charger may come; hours of one's own each have their row. */
+    private fun chargerHours() {
+        fun hours(value: DayHours) = getString(R.string.hours_from_to, timeOfDay(activity, value.from), timeOfDay(activity, value.to))
+        choiceRow(
+            getString(R.string.charger_hours),
+            ChargerSchedule.entries,
+            prefs.chargerSchedule,
+            label = { getString(it.label) },
+            description = getString(R.string.charger_hours_desc).takeIf { prefs.chargerSchedule != ChargerSchedule.ALL_DAY },
+            note = {
+                when (it) {
+                    ChargerSchedule.ALL_DAY -> null
+                    ChargerSchedule.NIGHT -> hours(DayHours.NIGHT)
+                    ChargerSchedule.CUSTOM -> hours(prefs.chargerOwnHours)
+                }
+            },
+        ) { prefs.chargerSchedule = it }
+        if (prefs.chargerSchedule != ChargerSchedule.CUSTOM) return
+        val own = prefs.chargerOwnHours
+        timeRow(getString(R.string.hours_from), own.from) { prefs.chargerOwnHours = own.copy(from = it) }
+        timeRow(getString(R.string.hours_to), own.to) { prefs.chargerOwnHours = own.copy(to = it) }
     }
 
     /**

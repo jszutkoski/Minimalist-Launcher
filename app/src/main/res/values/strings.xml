@@ -189,6 +189,14 @@
     <string name="standby_charging">Clock on the charger</string>
     <string name="standby_charging_desc">Comes on when the phone locks while charging and stays lit until you unplug it, with three dots when notifications are waiting. Tap to unlock; the power button turns the screen off</string>
     <string name="standby_charging_home">With Minimalist as the home app but off in Accessibility, it comes only when you lock with the power button, and an unanswered unlock doesn\'t go by itself</string>
+    <string name="charger_hours">Hours on the charger</string>
+    <string name="charger_hours_desc">When they end, the lock screen comes back. Locked before they start, the clock comes the next time the phone locks</string>
+    <string name="hours_all_day">All day</string>
+    <string name="hours_night">At night</string>
+    <string name="hours_custom">Custom</string>
+    <string name="hours_from_to">%1$s to %2$s</string>
+    <string name="hours_from">Starts at</string>
+    <string name="hours_to">Ends at</string>
     <string name="standby_needs_service">Turn on Minimalist in Accessibility (Settings → Bedside clock) to use the bedside clock on an unlocked phone</string>
     <string name="standby_wake">Clock when the screen turns on</string>
     <string name="standby_wake_desc">Shows first, over the lock screen, and goes dark after 10 untouched seconds when off the charger. Tap it, or use your fingerprint or face, to unlock. Leaving it with the phone still unlocked locks the phone</string>
