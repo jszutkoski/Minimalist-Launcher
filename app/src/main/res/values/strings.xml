@@ -149,6 +149,16 @@
     <string name="restricted_title">Restricted setting?</string>
     <string name="restricted_value">Open app info</string>
     <string name="restricted_desc">If Android says \"App was denied access\": try once, then open app info, tap ⋮ and choose \"Allow restricted settings\"</string>
+    <string name="settings_copy">Copy of the settings</string>
+    <string name="settings_copy_value">Save them to a file, or bring them back</string>
+    <string name="settings_save">Save to a file</string>
+    <string name="settings_save_note">Pinned, renamed and hidden apps, limits and every option, wherever you choose</string>
+    <string name="settings_restore">Bring back from a file</string>
+    <string name="settings_restore_note">Replaces what is set up here. Android\'s permissions must be allowed again on another phone, and apps it doesn\'t have are left out until installed</string>
+    <string name="settings_saved">Settings saved</string>
+    <string name="settings_not_saved">Couldn\'t save the file</string>
+    <string name="settings_restored">Settings brought back</string>
+    <string name="settings_not_restored">This isn\'t a file of Minimalist\'s settings, or it couldn\'t be read</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_value">What Minimalist reads, and where it goes</string>
     <string name="language">Language</string>

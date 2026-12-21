@@ -3,6 +3,9 @@ package com.jszutkoski.launcher
 import android.content.Context
 import android.content.SharedPreferences
 import android.view.WindowManager
+import kotlin.reflect.KClass
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class TextSize(val label: Int, val scale: Float) {
     SMALL(R.string.text_small, 0.95f),
@@ -203,8 +206,10 @@ class Prefs(context: Context) {
 
     /** The hours of one's own, kept while another schedule is chosen. */
     var chargerOwnHours: DayHours
-        get() = DayHours(prefs.getInt(KEY_CHARGER_FROM, 22 * 60), prefs.getInt(KEY_CHARGER_TO, 7 * 60))
+        get() = DayHours(minute(KEY_CHARGER_FROM, 22 * 60), minute(KEY_CHARGER_TO, 7 * 60))
         set(value) = prefs.edit().putInt(KEY_CHARGER_FROM, value.from).putInt(KEY_CHARGER_TO, value.to).apply()
+
+    private fun minute(key: String, default: Int) = prefs.getInt(key, default).coerceIn(0, 24 * 60 - 1)
 
     /** When the clock on the charger may show, by the schedule chosen. */
     val chargerHours: DayHours
@@ -299,7 +304,63 @@ class Prefs(context: Context) {
         }.apply()
     }
 
+    /** Every setting, name and pinned app, to be read back by [import] on this phone or another. */
+    fun export() = JSONObject()
+        .put(FILE_FORMAT, 1)
+        .put(
+            FILE_SETTINGS,
+            JSONObject().apply {
+                prefs.all.forEach { (key, value) ->
+                    val kind = kindOf(key) ?: return@forEach
+                    if (kind.isInstance(value)) put(key, if (value is Set<*>) JSONArray(value) else value)
+                }
+            },
+        )
+        .put(FILE_NAMES, JSONObject(names.all))
+
+    /**
+     * Puts what [export] wrote in place of what is here; false, changing nothing, when [file] is
+     * something else. Only what is known is taken, each of its own kind: a stray value would
+     * break the home screen every time it is read. Apps this phone doesn't have stay stored and
+     * unseen, so they take their place once they are installed.
+     */
+    fun import(file: JSONObject): Boolean {
+        val settings = file.optJSONObject(FILE_SETTINGS) ?: return false
+        if (file.optInt(FILE_FORMAT) < 1) return false
+        prefs.edit().apply {
+            // The clock on the charger always has an answer of its own: without one it would be asked anew.
+            prefs.all.keys.filter { kindOf(it) != null && it != KEY_STANDBY }.forEach(::remove)
+            settings.keys().forEach { key ->
+                val value = settings.get(key)
+                when (kindOf(key)) {
+                    Boolean::class -> if (value is Boolean) putBoolean(key, value)
+                    Int::class -> if (value is Int) putInt(key, value)
+                    String::class -> if (value is String) putString(key, value)
+                    Set::class -> if (value is JSONArray) putStringSet(key, (0 until value.length()).mapNotNull { value.opt(it) as? String }.toSet())
+                }
+            }
+        }.apply()
+        names.edit().apply {
+            clear()
+            val renamed = file.optJSONObject(FILE_NAMES) ?: JSONObject()
+            renamed.keys().forEach { key -> (renamed.get(key) as? String)?.let { putString(key, it) } }
+        }.apply()
+        return true
+    }
+
     companion object {
+        /** What a setting is stored as, or null for what is this phone's alone: what Android was asked and answered. */
+        internal fun kindOf(key: String): KClass<*>? = when {
+            key in KINDS -> KINDS[key]
+            key.matches(OLD_DOCK) -> String::class
+            key.startsWith(ClockScreen.STANDBY.prefix) -> KINDS[key.removePrefix(ClockScreen.STANDBY.prefix)]
+            else -> null
+        }
+
+        private const val FILE_FORMAT = "minimalist"
+        private const val FILE_SETTINGS = "settings"
+        private const val FILE_NAMES = "names"
+
         /** Installed over an earlier version, rather than for the first time. */
         private fun wasUpdated(context: Context) =
             context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
@@ -350,5 +411,22 @@ class Prefs(context: Context) {
         private const val KEY_STANDBY_BRIGHTNESS = "standby_brightness"
         private const val KEY_STANDBY_SCREEN = "standby_screen"
         private const val KEY_HOME_LAYOUT = "home_layout"
+
+        /** From before the bottom icons were a list: "dock_0" to "dock_4". */
+        private val OLD_DOCK = Regex("$KEY_DOCK\\d")
+
+        /** What goes in the file, and as what; the clock's look also with the bedside clock's prefix. */
+        private val KINDS: Map<String, KClass<*>> = listOf(
+            KEY_AUTO_LAUNCH, KEY_SHOW_KEYBOARD, KEY_SEARCH_ONLY, KEY_CONTACT_SEARCH, KEY_WEATHER, KEY_HIDE_STATUS_BAR,
+            KEY_CENTER_FAVORITES, KEY_SCREEN_TIME, KEY_NOW_PLAYING, KEY_DOUBLE_TAP_LOCK, KEY_STANDBY, KEY_STANDBY_ON_WAKE,
+            KEY_NOTIFICATION_DOTS, KEY_LOCK_SCREEN_GLYPHS, KEY_HOME_WEATHER, KEY_STANDBY_SCREEN_TIME,
+        ).associateWith { Boolean::class } + listOf(
+            KEY_TEXT_SIZE, KEY_STATUS_BAR, KEY_CHARGER_SCHEDULE, KEY_CHARGER_FROM, KEY_CHARGER_TO, KEY_CLOCK_DESIGN, KEY_CLOCK_WEIGHT,
+            KEY_CLOCK_SIZE, KEY_DATE_POSITION, KEY_DOCK_COUNT, KEY_STANDBY_BRIGHTNESS, KEY_STANDBY_SCREEN, KEY_HOME_LAYOUT,
+        ).associateWith { Int::class } + listOf(
+            KEY_FAVORITES, KEY_SWIPE_LEFT, KEY_SWIPE_RIGHT, KEY_DOCK_APPS,
+        ).associateWith { String::class } + listOf(
+            KEY_HIDDEN, KEY_PAUSE_APPS, KEY_DAILY_LIMITS, KEY_STANDBY_MUTED,
+        ).associateWith { Set::class }
     }
 }

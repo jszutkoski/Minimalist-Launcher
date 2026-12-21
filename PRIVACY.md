@@ -1,6 +1,6 @@
 # Política de privacidade do Minimalist
 
-*Última atualização: 19 de outubro de 2026.* [English below](#minimalist-privacy-policy)
+*Última atualização: 21 de dezembro de 2026.* [English below](#minimalist-privacy-policy)
 
 O Minimalist é uma tela inicial (launcher) para Android, gratuita, sem anúncios e de
 código aberto. Ele não tem conta, servidor próprio, análise de uso, rastreamento nem
@@ -24,7 +24,7 @@ configurações do sistema, e que você pode retirar quando quiser.
 | **Registro do relógio de cabeceira** | Os últimos passos do relógio de cabeceira e do relógio no carregador (apareceu, foi coberto, pediu o desbloqueio, voltou), com a hora e se a tela estava acesa e o celular bloqueado. Nada do que está na tela, nenhuma notificação, nenhum app. Serve para descobrir o que o Android de um celular faz com o relógio. | Nos arquivos do próprio app, só os últimos 150 passos; sai do celular só se você copiar em *Configurações → Relógio de cabeceira → Registro do relógio de cabeceira*. |
 | **Digital, rosto ou PIN** | Confirmar que é você ao sair do relógio de cabeceira. | Feito pelo Android. O app só fica sabendo se deu certo, nunca recebe a digital nem o PIN. |
 | **Atalhos dos apps** (por exemplo as conversas do WhatsApp) e **próximo alarme** | Mostrar os atalhos no menu de um app e o horário do próximo alarme ao lado da data. | Lidos na hora, do Android. Não são salvos. |
-| **Suas preferências** (apps fixados, nomes trocados, apps ocultos e opções) | Lembrar como você arrumou a tela. | Só no aparelho. Fora do backup do Android. |
+| **Suas preferências** (apps fixados, nomes trocados, apps ocultos e opções) | Lembrar como você arrumou a tela. | Só no aparelho. Fora do backup do Android. Se você usar *Configurações → Cópia das configurações*, vão para um arquivo no lugar que você escolher (se for uma pasta na nuvem, o serviço dela o recebe); ele lista os apps fixados, renomeados, ocultos e com pausa ou limite. |
 
 ## O que sai do aparelho
 
@@ -62,7 +62,7 @@ repositório. Dúvidas ou problemas: abra uma issue em
 
 # Minimalist privacy policy
 
-*Last updated: 19 October 2026.*
+*Last updated: 21 December 2026.*
 
 Minimalist is a free, ad-free, open-source home screen (launcher) for Android. It has no
 account, no server of its own, no analytics, no tracking and no crash reports. Nothing it
@@ -86,7 +86,7 @@ settings, and that you can take back at any time.
 | **Bedside clock log** | The bedside clock's and the charger clock's last steps (shown, covered, unlock asked for, brought back), with the time and whether the screen was on and the phone locked. Nothing on the screen, no notification, no app. It is there to find out what a phone's Android does around the clock. | In the app's own files, the last 150 steps only; it leaves the phone only if you copy it in *Settings → Bedside clock → Bedside clock log*. |
 | **Fingerprint, face or PIN** | Making sure it is you when leaving the bedside clock. | Done by Android. The app only learns whether it worked, never the fingerprint or PIN. |
 | **App shortcuts** (WhatsApp chats, for example) and **the next alarm** | Showing an app's shortcuts in its menu, and the next alarm's time beside the date. | Read from Android when shown. Not saved. |
-| **Your preferences** (pinned apps, renamed apps, hidden apps, options) | Remembering how you arranged things. | On the phone only. Left out of Android's backup. |
+| **Your preferences** (pinned apps, renamed apps, hidden apps, options) | Remembering how you arranged things. | On the phone only. Left out of Android's backup. If you use *Settings → Copy of the settings*, they go to a file wherever you choose (in a cloud folder, its service receives it); it lists the pinned, renamed and hidden apps, and those with a pause or a limit. |
 
 ## What leaves the phone
 
