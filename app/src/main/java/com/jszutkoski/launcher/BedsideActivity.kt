@@ -121,7 +121,6 @@ abstract class BedsideActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        note("resumed")
         if (!mayShow()) {
             finish()
             return
@@ -136,20 +135,13 @@ abstract class BedsideActivity : Activity() {
         onShown()
     }
 
-    override fun onPause() {
-        super.onPause()
-        note("paused")
-    }
-
     override fun onStop() {
         super.onStop()
-        note("stopped")
         // Nobody sees it drift; it starts again on the way back.
         view.hold()
     }
 
     override fun onDestroy() {
-        note("destroyed")
         handler.removeCallbacksAndMessages(null)
         Notifications.removeListener(notificationsChanged)
         unregisterReceiver(batteryReceiver)
@@ -159,24 +151,10 @@ abstract class BedsideActivity : Activity() {
         super.onDestroy()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        note("new intent")
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        note("focus=$hasFocus")
-    }
-
     // Android 11 and 12 only: from 13 on, back reaches the OnBackInvokedCallback instead.
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Only reached below Android 13; newer versions use OnBackInvokedCallback.")
     override fun onBackPressed() = leave()
-
-    /** A step for the log, with the phone's state at that moment. */
-    protected fun note(step: String) =
-        StandbyLog.note(this, "${javaClass.simpleName} $step screenOn=$screenOn locked=$locked asking=$unlockAsked")
 
     /** A tap or back. Over the lock screen, Android's own unlock, and the phone once it is given. */
     private fun leave() {
@@ -187,24 +165,21 @@ abstract class BedsideActivity : Activity() {
         }
         if (unlockAsked) return
         unlockAsked = true
-        note("unlock asked")
         onUnlockAsked()
         keyguard.requestDismissKeyguard(
             this,
             object : KeyguardManager.KeyguardDismissCallback() {
                 override fun onDismissSucceeded() {
-                    note("unlocked")
                     finish()
                 }
 
                 // Back out of the PIN pad.
-                override fun onDismissCancelled() = dropped("unlock cancelled")
+                override fun onDismissCancelled() = dropped()
 
-                override fun onDismissError() = dropped("unlock error")
+                override fun onDismissError() = dropped()
 
-                private fun dropped(step: String) {
+                private fun dropped() {
                     unlockAsked = false
-                    note(step)
                     onUnlockDropped()
                 }
             },

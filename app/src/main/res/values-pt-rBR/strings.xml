@@ -189,10 +189,6 @@
     <string name="contacts">Contatos na busca</string>
     <string name="contacts_desc">Digite um nome para ligar, mandar mensagem ou abrir uma conversa no WhatsApp</string>
     <string name="grant_contacts">Toque para permitir os contatos</string>
-    <string name="standby_log">Registro do relógio de cabeceira</string>
-    <string name="standby_log_value">Toque para copiar</string>
-    <string name="standby_log_desc">Os últimos passos do relógio, para descobrir o que o Android do seu celular faz com ele. Nada do que está na tela é guardado</string>
-    <string name="standby_log_copied">Registro copiado</string>
     <string name="next_alarm">Próximo alarme %1$s</string>
     <string name="charger_waiting">Notificações esperando</string>
     <string name="standby_charging">Relógio no carregador</string>

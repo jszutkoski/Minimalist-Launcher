@@ -88,7 +88,6 @@ open class StandbyActivity : BedsideActivity() {
 
     private fun goDark() {
         if (id !in shown || !locked || !screenOn || plugged || isFinishing || LockService.inCall(this)) return
-        note("dark")
         unlockAsked = false
         LockService.lock()
     }
@@ -128,7 +127,6 @@ open class StandbyActivity : BedsideActivity() {
      */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        note("user leaving")
         // With the screen off this is just the launch at screen off, not the user leaving.
         if (!screenOn) return
         // Our own prompt is up, and the PIN pad opening over standby lands here too. Only if

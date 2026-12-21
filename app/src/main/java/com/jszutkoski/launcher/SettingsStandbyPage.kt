@@ -1,16 +1,12 @@
 package com.jszutkoski.launcher
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Toast
 import kotlin.math.roundToInt
 
 /** The bedside clocks: which screen, when they come and what they show. */
@@ -80,18 +76,6 @@ class SettingsStandbyPage(activity: SettingsActivity) : SettingsPage(activity) {
             getString(R.string.lock_notifications_value),
             getString(R.string.lock_notifications_desc),
         ) { SystemActions.openLockScreenNotifications(activity) }
-        row(
-            getString(R.string.standby_log),
-            getString(R.string.standby_log_value),
-            getString(R.string.standby_log_desc),
-        ) {
-            activity.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText(getString(R.string.standby_log), StandbyLog.read(activity)))
-            // Android 13 and later show their own note when something is copied.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                Toast.makeText(activity, R.string.standby_log_copied, Toast.LENGTH_SHORT).show()
-            }
-        }
     }
 
     /** When the clock on the charger may come; hours of one's own each have their row. */

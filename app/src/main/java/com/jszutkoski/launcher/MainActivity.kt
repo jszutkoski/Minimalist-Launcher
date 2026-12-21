@@ -88,6 +88,8 @@ class MainActivity : Activity(), SwipeLayout.Listener, AppDrawerView.Callbacks {
             drawer.hideKeyboard()
         }
         repo.onChanged = ::render
+        // Earlier versions kept a log of the bedside clock's steps: nothing of it stays behind.
+        background.execute { deleteFile("standby_log.txt") }
         prefs.onChange { stale = true }
         dock = Dock(this, prefs, repo, ::launch, ::openShortcut)
         appMenu = AppMenu(this, prefs, repo, dock.apps, ::render, ::openShortcut) { launchNow(it, root) }

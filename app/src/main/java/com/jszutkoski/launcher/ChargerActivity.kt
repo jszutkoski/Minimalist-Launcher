@@ -127,7 +127,6 @@ class ChargerActivity : BedsideActivity() {
      */
     private fun closeUnlock() {
         if (!unlockAsked || isFinishing || !screenOn || !locked || LockService.inCall(this)) return
-        note("unlock unanswered")
         unlockAsked = false
         if (LockService.lock()) startWhenLocked(this, again = true)
     }
