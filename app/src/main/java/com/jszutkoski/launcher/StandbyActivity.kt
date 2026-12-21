@@ -1,26 +1,17 @@
 package com.jszutkoski.launcher
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityOptions
 import android.app.KeyguardManager
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
-import android.os.Handler
-import android.os.Looper
-import android.os.PowerManager
 import android.os.SystemClock
-import android.telecom.TelecomManager
-import android.view.WindowInsetsController
-import android.window.OnBackInvokedDispatcher
 import java.util.Calendar
 
 /**
@@ -30,16 +21,7 @@ import java.util.Calendar
  * tapping asks for the PIN or fingerprint first, and unlocking by any means closes it. On the
  * charger, once the phone locks, [ChargerActivity] takes over for the night.
  */
-open class StandbyActivity : Activity() {
-    private val prefs by lazy { Prefs(this) }
-    private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
-    private val power by lazy { getSystemService(PowerManager::class.java) }
-    private val screenOn get() = power?.isInteractive == true
-    private val locked get() = keyguard?.isKeyguardLocked == true
-    private val secure get() = keyguard?.isDeviceSecure == true
-
-    private lateinit var view: StandbyView
-    private var unlockAsked = false
+open class StandbyActivity : BedsideActivity() {
     private var plugged = false
     /** Our own fingerprint prompt while it is up, to take it down if standby closes first. */
     private var prompt: CancellationSignal? = null
@@ -52,69 +34,16 @@ open class StandbyActivity : Activity() {
     private var awakeSince = SystemClock.elapsedRealtime()
     private val id = System.identityHashCode(this)
 
-    private val screenOnReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            awakeSince = SystemClock.elapsedRealtime()
-            // Android's unlock went with the screen: the next tap asks again.
-            if (locked) unlockAsked = false
-            view.ignoreTaps(WAKE_TAP_MS)
-            view.refreshClock()
-            showWaiting()
-            scheduleSleep()
-        }
-    }
-
-    /** Main-thread timers that must run while the screen is off, too. */
-    private val handler = Handler(Looper.getMainLooper())
     private val sleep = Runnable { goDark() }
-
-    private val notificationsChanged: () -> Unit = { showWaiting() }
-
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = updateBattery(intent)
-    }
-
-    /** Each minute: the time caught up if its own timer runs late, and brightness that follows the time of day. */
-    private val minuteReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            view.refreshClock()
-            applyBrightness()
-        }
-    }
-
-    /** Unlocked with the fingerprint or face while showing: the phone is wanted, so step aside. */
-    private val unlockReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = finish()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        edgeToEdge()
-        view = StandbyView(this, ::leave)
-        setContentView(view)
-        Notifications.addListener(notificationsChanged)
-        showWaiting()
-
         // Set before the first frame, so the screen lights up as near the chosen level as Android
-        // allows. Left to the system, nothing is overridden. Bars stay, with dark icons on black: nearly invisible. Hidden bars flash in for a
-        // moment on every wake before Android applies the request again.
-        val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        window.insetsController?.setSystemBarsAppearance(dark, dark)
+        // allows. Left to the system, nothing is overridden.
         applyBrightness()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { leave() }
-        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.hold, R.anim.fade_out)
         }
-
-        // Sticky: registering returns the current charge right away.
-        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::updateBattery)
-        registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT))
-        registerReceiver(screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
-        registerReceiver(minuteReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
     }
 
     override fun onStart() {
@@ -122,32 +51,29 @@ open class StandbyActivity : Activity() {
         stopped = false
     }
 
-    /** A step for the log, with the phone's state at that moment. */
-    private fun note(step: String) =
-        StandbyLog.note(this, "${javaClass.simpleName} $step screenOn=$screenOn locked=$locked asking=$unlockAsked")
-
     override fun onResume() {
-        super.onResume()
-        note("resumed")
         // Back in front: whatever came over it (our own PIN pad) was not someone leaving.
         leftWhileAsking = false
-        // Unlocked, only Minimalist's accessibility service can keep the way in guarded (by
-        // locking at home or the shade): without it, standby shows over the lock screen alone.
-        if (!canShow(this)) {
-            finish()
-            return
-        }
+        super.onResume()
+    }
+
+    // Unlocked, only Minimalist's accessibility service can keep the way in guarded (by
+    // locking at home or the shade): without it, standby shows over the lock screen alone.
+    override fun mayShow() = canShow(this)
+
+    override fun onShown() {
         shown += id
-        // Kept behind other apps for days, so the screen chosen meanwhile is applied on each return.
-        view.setScreen(prefs.standbyScreen)
-        view.refreshClock()
-        view.ignoreTaps(WAKE_TAP_MS)
         applyBrightness()
-        view.show()
-        showWaiting()
-        showWeather()
         scheduleSleep()
     }
+
+    override fun onScreenOn() {
+        awakeSince = SystemClock.elapsedRealtime()
+        scheduleSleep()
+    }
+
+    /** Brightness that follows the time of day. */
+    override fun onMinute() = applyBrightness()
 
     /**
      * Off the charger, over the lock screen, standby goes dark after a few untouched seconds,
@@ -174,14 +100,8 @@ open class StandbyActivity : Activity() {
         window.attributes = window.attributes.apply { screenBrightness = level }
     }
 
-    override fun onPause() {
-        super.onPause()
-        note("paused")
-    }
-
     override fun onStop() {
         super.onStop()
-        note("stopped")
         // Covered by something else with the screen on (a call, an alarm, an app opened from a
         // notification): no longer in front, so the next screen off must bring it back on top.
         // Stopped by the screen going off, it is still what the wake will show.
@@ -191,22 +111,13 @@ open class StandbyActivity : Activity() {
         // Home or recents while our prompt was up, and the prompt already gone without the
         // fingerprint or PIN: left like any other way.
         if (leftWhileAsking && !unlockAsked && screenOn) left()
-        // Nobody sees it drift; it starts again on the way back.
-        view.hold()
     }
 
     override fun onDestroy() {
-        note("destroyed")
-        handler.removeCallbacksAndMessages(null)
         // Closed under its own prompt (home clears the home task): left like any other way.
         if (leftWhileAsking) left()
         prompt?.cancel()
-        Notifications.removeListener(notificationsChanged)
         leaveFront()
-        unregisterReceiver(batteryReceiver)
-        unregisterReceiver(unlockReceiver)
-        unregisterReceiver(screenOnReceiver)
-        unregisterReceiver(minuteReceiver)
         super.onDestroy()
     }
 
@@ -251,7 +162,6 @@ open class StandbyActivity : Activity() {
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        note("focus=$hasFocus")
         // Our own fingerprint prompt or PIN pad, standby closing, or the screen going off.
         if (hasFocus || unlockAsked || isFinishing || !screenOn || LockService.inCall(this)) return
         if (!locked && needsUnlock()) LockService.lock()
@@ -261,16 +171,10 @@ open class StandbyActivity : Activity() {
         shown -= id
     }
 
-    // Android 11 and 12 only: from 13 on, back reaches the OnBackInvokedCallback instead.
-    @SuppressLint("GestureBackNavigation")
-    @Deprecated("Only reached below Android 13; newer versions use OnBackInvokedCallback.")
-    override fun onBackPressed() = leave()
-
     /** Put on top again at a later screen off: a fresh look, so a fresh grace period. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         awakeSince = SystemClock.elapsedRealtime()
-        note("new intent")
     }
 
     /**
@@ -286,44 +190,17 @@ open class StandbyActivity : Activity() {
     }
 
     /**
-     * A tap or back. Over the lock screen, Android's own unlock. On a phone that is still
-     * unlocked: straight in during the grace period, the fingerprint or PIN after it, so a
-     * standby kept awake by the charger still guards the phone.
+     * On a phone that is still unlocked: straight in during the grace period, the fingerprint or
+     * PIN after it, so a standby kept awake by the charger still guards the phone.
      */
-    private fun leave() {
-        val keyguard = keyguard
-        if (keyguard == null || !locked) {
-            if (needsUnlock()) confirmIdentity() else finish()
-            return
-        }
-        if (unlockAsked) return
-        unlockAsked = true
-        note("unlock asked")
-        // Ten seconds for the fingerprint or PIN, then dark.
-        scheduleSleep()
-        keyguard.requestDismissKeyguard(
-            this,
-            object : KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() {
-                    note("unlocked")
-                    finish()
-                }
-
-                // Back out of the PIN pad: standby stays, and the next tap asks again.
-                override fun onDismissCancelled() {
-                    unlockAsked = false
-                    note("unlock cancelled")
-                    scheduleSleep()
-                }
-
-                override fun onDismissError() {
-                    unlockAsked = false
-                    note("unlock error")
-                    scheduleSleep()
-                }
-            },
-        )
+    override fun leaveUnlocked() {
+        if (needsUnlock()) confirmIdentity() else finish()
     }
+
+    /** Ten seconds for the fingerprint or PIN, then dark. */
+    override fun onUnlockAsked() = scheduleSleep()
+
+    override fun onUnlockDropped() = scheduleSleep()
 
     private fun confirmIdentity() {
         if (unlockAsked) return
@@ -362,15 +239,14 @@ open class StandbyActivity : Activity() {
      * out the apps muted in settings. Over the lock screen only if allowed, as they tell anyone
      * looking that messages came in.
      */
-    private fun showWaiting() {
+    override fun showWaiting() {
         val allowed = !(locked && secure) || prefs.lockScreenGlyphs
         if (!allowed) {
             view.showWaiting(emptyList()) { "" }
             return
         }
-        val dialer = getSystemService(TelecomManager::class.java)?.defaultDialerPackage
-        val apps = waitingApps(this, prefs)
-        view.showWaiting(AppGlyphs.waiting(apps, AppGlyphs.lookup(this))) { icon ->
+        val dialer = dialer
+        view.showWaiting(AppGlyphs.waiting(waitingApps(), AppGlyphs.lookup(this))) { icon ->
             icon.packages.joinToString(", ") { label(if (it in Packages.CALLS) dialer ?: it else it) }
         }
     }
@@ -381,22 +257,7 @@ open class StandbyActivity : Activity() {
         packageName
     }
 
-    /** The last reading under the clock, fetched again when it is over half an hour old. */
-    private fun showWeather() {
-        if (!prefs.weather(ClockScreen.STANDBY) || !Weather.hasAccess(this)) {
-            view.showWeather(null)
-            return
-        }
-        view.showWeather(Weather.cached(this))
-        if (Weather.isFresh(this)) return
-        Weather.refresh(this) { now ->
-            if (now != null) runOnUiThread { if (!isDestroyed) view.showWeather(now) }
-        }
-    }
-
-    private fun updateBattery(intent: Intent) {
-        val battery = BatteryState.from(intent) ?: return
-        view.updateBattery(battery)
+    override fun onBattery(battery: BatteryState) {
         plugged = battery.plugged
         scheduleSleep()
     }
@@ -407,25 +268,6 @@ open class StandbyActivity : Activity() {
 
         /** Off the charger, over the lock screen: how long standby stays lit untouched. */
         private const val SLEEP_MS = 10_000L
-
-        /** After the screen comes on, how long a touch is taken for the end of the wake gesture. */
-        private const val WAKE_TAP_MS = 700L
-
-        /**
-         * The apps with notifications waiting that may show on the bedside clock, from the
-         * notification listener, leaving out the apps muted in settings.
-         */
-        fun waitingApps(context: Context, prefs: Prefs): List<String> {
-            val muted = prefs.standbyMuted
-            val dialer = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
-            return Notifications.waitingApps().filter { app ->
-                // Missed calls come from Android's call service: they belong to the phone app.
-                val call = app in Packages.CALLS
-                val owner = if (call) dialer ?: app else app
-                // Only apps with a home screen entry: not the system's own passing notes.
-                owner !in muted && (call || context.packageManager.getLaunchIntentForPackage(app) != null)
-            }
-        }
 
         /** The standby screens in front (or in front when the screen went off), by instance. */
         private val shown = mutableSetOf<Int>()
@@ -447,29 +289,10 @@ open class StandbyActivity : Activity() {
          * From the screen-off receiver: in a task of its own above whatever app was open, so
          * that app returns after unlocking. Nothing to do if standby is already up.
          */
-        fun startOnTop(context: Context) {
-            try {
-                context.startActivity(
-                    Intent(context, StandbyOverAppsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (e: RuntimeException) {
-                // A launch Android refuses from the background is dropped without a word; this
-                // is only for the screen itself failing to start.
-                warn("Standby could not open over the app", e)
-            }
-        }
+        fun startOnTop(context: Context) = open(context, StandbyOverAppsActivity::class.java)
 
         /** From the screen-off receiver when home was showing: into the home task, on top of home. */
-        fun startOverHome(context: Context) {
-            try {
-                context.startActivity(
-                    Intent(context, StandbyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            } catch (e: RuntimeException) {
-                // As above: only a screen that fails to start lands here.
-                warn("Standby could not open over home", e)
-            }
-        }
+        fun startOverHome(context: Context) = open(context, StandbyActivity::class.java)
 
         /**
          * From the home screen: in the home task, so it fades in. A separate task would open
