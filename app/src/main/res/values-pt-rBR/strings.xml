@@ -188,6 +188,14 @@
     <string name="standby_charging">Relógio no carregador</string>
     <string name="standby_charging_desc">Aparece quando o celular bloqueia carregando e fica aceso até você desconectar, com três pontinhos se houver notificação. Toque para desbloquear; o botão de energia apaga a tela</string>
     <string name="standby_charging_home">Com o Minimalist como app de início, mas desligado em Acessibilidade, ele só aparece quando você bloqueia com o botão de energia, e o pedido de digital não some sozinho</string>
+    <string name="charger_hours">Horário no carregador</string>
+    <string name="charger_hours_desc">No fim do horário, volta a tela de bloqueio. Se o celular já estava bloqueado antes do começo, o relógio só vem no próximo bloqueio</string>
+    <string name="hours_all_day">O dia todo</string>
+    <string name="hours_night">À noite</string>
+    <string name="hours_custom">Personalizado</string>
+    <string name="hours_from_to">Das %1$s às %2$s</string>
+    <string name="hours_from">Começa às</string>
+    <string name="hours_to">Termina às</string>
     <string name="standby_needs_service">Ative o Minimalist em Acessibilidade (Configurações → Relógio de cabeceira) para usar o relógio de cabeceira com o celular desbloqueado</string>
     <string name="standby_wake">Relógio ao acender a tela</string>
     <string name="standby_wake_desc">Aparece primeiro, sobre a tela de bloqueio, e apaga depois de 10 segundos sem toque fora do carregador. Toque nele, ou use a digital ou o rosto, para desbloquear. Sair dele com o celular ainda desbloqueado bloqueia o celular</string>

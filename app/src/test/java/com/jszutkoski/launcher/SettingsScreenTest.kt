@@ -1,6 +1,8 @@
 package com.jszutkoski.launcher
 
 import android.app.Activity
+import android.app.TimePickerDialog
+import android.content.DialogInterface
 import android.provider.Settings
 import android.view.View
 import android.widget.FrameLayout
@@ -308,5 +310,29 @@ class SettingsScreenTest {
     @Test
     fun theGesturesAreListedOnePerLine() {
         assertEquals(5, controller.get().getString(R.string.gestures_help).lines().size)
+    }
+
+    @Test
+    fun theClockOnTheChargerCanHaveHoursOfItsOwn() {
+        val activity = controller.get()
+        activity.open(SettingsActivity.Page.STANDBY)
+        fun shown(title: Int) = activity.content().textViews().any { it.text == activity.getString(title) }
+        assertFalse(shown(R.string.charger_hours))
+        Prefs(activity).standbyWhenCharging = true
+        activity.render()
+        assertEquals(DayHours.ALL_DAY, Prefs(activity).chargerHours)
+        activity.tap(R.string.charger_hours)
+        activity.choose(R.string.hours_night)
+        assertEquals(DayHours.NIGHT, Prefs(activity).chargerHours)
+        assertFalse(shown(R.string.hours_from))
+        activity.tap(R.string.charger_hours)
+        activity.choose(R.string.hours_custom)
+        activity.tap(R.string.hours_from)
+        val picker = ShadowDialog.getLatestDialog() as TimePickerDialog
+        picker.updateTime(21, 30)
+        picker.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        idle()
+        assertEquals(21 * 60 + 30, Prefs(activity).chargerHours.from)
+        assertTrue(activity.content().textViews().any { it.text == timeOfDay(activity, 21 * 60 + 30) })
     }
 }

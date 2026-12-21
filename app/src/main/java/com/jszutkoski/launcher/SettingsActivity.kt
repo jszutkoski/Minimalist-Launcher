@@ -2,6 +2,7 @@ package com.jszutkoski.launcher
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.Dialog
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -69,8 +70,17 @@ class SettingsActivity : Activity() {
         SystemActions.onHomeAnswer(this, requestCode, resultCode)
     }
 
+    /** One of Android's own dialogs, which goes with the screen. */
+    private var dialog: Dialog? = null
+
+    fun showDialog(next: Dialog) {
+        dialog = next
+        next.show()
+    }
+
     override fun onDestroy() {
         Sheet.dismissAll(this)
+        dialog?.dismiss()
         repo.stop()
         super.onDestroy()
     }

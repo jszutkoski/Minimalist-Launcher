@@ -1,7 +1,9 @@
 package com.jszutkoski.launcher
 
 import android.Manifest
+import android.app.TimePickerDialog
 import android.graphics.Typeface
+import android.text.format.DateFormat
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
@@ -103,6 +105,22 @@ abstract class SettingsPage(protected val activity: SettingsActivity) {
             sheet.choice(label(option), option == current, note(option), face(option)) { onPick(option) }
         }
         showSheet(sheet, title)
+    }
+
+    /** A row with a time of day, in minutes since midnight, picked on Android's own clock. */
+    protected fun timeRow(title: String, minute: Int, onPick: (Int) -> Unit) = row(title, timeOfDay(activity, minute)) {
+        val picker = TimePickerDialog(
+            activity,
+            { _, hour, min ->
+                onPick(hour * 60 + min)
+                render()
+                refocus(title)
+            },
+            minute / 60,
+            minute % 60,
+            DateFormat.is24HourFormat(activity),
+        )
+        activity.showDialog(picker)
     }
 
     /** Shows a [sheet] opened from the row titled [title], and goes back to that row, up to date, once it closes. */
