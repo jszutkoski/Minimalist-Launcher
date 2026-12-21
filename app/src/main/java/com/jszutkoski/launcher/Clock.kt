@@ -412,16 +412,16 @@ class AnalogClock(context: Context, private val pressable: Boolean) : View(conte
         if (pressable) invalidate()
     }
 
-    /**
-     * Redrawn once a second for the second hand, or at the breath's steps while charging, and
-     * only while in sight. What TalkBack reads changes once a minute, or with the charge.
-     */
     /** Redrawn now, and the next second's redraw counted from now. */
     fun refresh() {
         lastMinute = -1
         onFrame()
     }
 
+    /**
+     * Redrawn once a second for the second hand, or at the breath's steps while charging, and
+     * only while in sight. What TalkBack reads changes once a minute, or with the charge.
+     */
     private fun onFrame() {
         invalidate()
         removeCallbacks(frame)

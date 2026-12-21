@@ -104,18 +104,26 @@ object SystemActions {
     fun isDefaultHome(context: Context): Boolean =
         context.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
 
-    /** Shows the system "use as home app" prompt, or the home settings page if it is unavailable. */
+    /**
+     * Shows the system "use as home app" prompt, or the home settings page if it is unavailable
+     * or was refused before: after a few refusals Android stops showing it, without a word.
+     */
     @Suppress("DEPRECATION")
     fun requestDefaultHome(activity: Activity) {
         val roles = activity.getSystemService(RoleManager::class.java)
-        if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
+        if (!Prefs(activity).homeRefused && roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
             try {
-                activity.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 0)
+                activity.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
                 return
             } catch (_: ActivityNotFoundException) {
             }
         }
         openHomeSettings(activity)
+    }
+
+    /** The answer to [requestDefaultHome], from the activity that asked. */
+    fun onHomeAnswer(activity: Activity, requestCode: Int, resultCode: Int) {
+        if (requestCode == REQUEST_HOME) Prefs(activity).homeRefused = resultCode != Activity.RESULT_OK
     }
 
     fun start(activity: Activity, intent: Intent, options: Bundle? = null): Boolean = try {
@@ -130,5 +138,6 @@ object SystemActions {
         false
     }
 
+    private const val REQUEST_HOME = 1
     private const val PRIVACY_POLICY_URL = "https://github.com/jszutkoski/Minimalist-Launcher/blob/main/PRIVACY.md"
 }

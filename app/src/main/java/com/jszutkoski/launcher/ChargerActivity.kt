@@ -307,8 +307,10 @@ class ChargerActivity : Activity() {
         /** From the screen going off, or the phone locking, to the clock lighting it again. */
         private const val DELAY_MS = 3_000L
 
+        private val timer = Handler(Looper.getMainLooper())
+
         /** On its way: the screen just went off, and the clock follows once the phone is locked. */
-        private var pending = false
+        private var pending: Runnable? = null
 
         private fun plugged(context: Context): Boolean =
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(BatteryState::from)?.plugged == true
@@ -328,16 +330,27 @@ class ChargerActivity : Activity() {
          * back on a few seconds later is over the lock screen, with this clock. Nothing to do if it is
          * already there: pressing power over it just turns the screen off; unless it is the clock
          * itself that turned the screen off ([again]), and lights it again.
+         *
+         * Someone turning the screen back on meanwhile wants the phone, perhaps with the PIN pad
+         * already up: the clock stays away until the next time the screen goes off. Not so when
+         * [plugging] in, which turns the screen on by itself.
          */
-        fun startWhenLocked(context: Context, again: Boolean = false) {
-            if ((showing && !again) || pending) return
+        fun startWhenLocked(context: Context, again: Boolean = false, plugging: Boolean = false) {
+            if ((showing && !again) || pending != null) return
             val keyguard = context.getSystemService(KeyguardManager::class.java)
             if (keyguard != null && keyguard.isDeviceSecure && !keyguard.isKeyguardLocked && !LockService.lock()) return
-            pending = true
             val app = context.applicationContext
-            Handler(Looper.getMainLooper()).postDelayed({
-                pending = false
-                if ((showing && !again) || LockService.inCall(app) || !wanted(app) || !canShow(app)) return@postDelayed
+            val screenBackOn = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    pending?.let(timer::removeCallbacks)
+                    pending = null
+                    app.unregisterReceiver(this)
+                }
+            }
+            val start = Runnable {
+                pending = null
+                if (!plugging) app.unregisterReceiver(screenBackOn)
+                if ((showing && !again) || LockService.inCall(app) || !wanted(app) || !canShow(app)) return@Runnable
                 try {
                     app.startActivity(
                         Intent(app, ChargerActivity::class.java)
@@ -346,14 +359,17 @@ class ChargerActivity : Activity() {
                 } catch (e: RuntimeException) {
                     warn("The charger's clock could not open", e)
                 }
-            }, DELAY_MS)
+            }
+            pending = start
+            if (!plugging) app.registerReceiver(screenBackOn, IntentFilter(Intent.ACTION_SCREEN_ON))
+            timer.postDelayed(start, DELAY_MS)
         }
 
         /** Plugged in while locked: the clock for the night, without waiting for the screen to go off. */
         fun onPlugged(context: Context) {
             val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return
             if (keyguard.isKeyguardLocked && Prefs(context).standbyWhenCharging && !LockService.inCall(context)) {
-                startWhenLocked(context)
+                startWhenLocked(context, plugging = true)
             }
         }
     }

@@ -91,19 +91,14 @@ fun spacedText(text: TextView, view: View = text): Spaced {
 /**
  * Margins that put every shown element of a vertical LinearLayout exactly [gap] pixels from
  * the next, from the glyphs of one to the glyphs of the other, whatever the empty space in
- * their boxes. With [trimEnds], the first and last also lose that space at the column's edges,
- * so the glyphs themselves are what is centred.
+ * their boxes.
  */
-fun spaceGlyphs(elements: List<Spaced>, gap: Int, trimEnds: Boolean = false) {
+fun spaceGlyphs(elements: List<Spaced>, gap: Int) {
     val shown = elements.filter { it.view.visibility != View.GONE }
     shown.forEachIndexed { i, element ->
         (element.view.layoutParams as ViewGroup.MarginLayoutParams).apply {
-            topMargin = when {
-                i > 0 -> (gap - element.top).roundToInt()
-                trimEnds -> -element.top.roundToInt()
-                else -> 0
-            }
-            bottomMargin = if (i < shown.lastIndex || trimEnds) -element.bottom.roundToInt() else 0
+            topMargin = if (i > 0) (gap - element.top).roundToInt() else 0
+            bottomMargin = if (i < shown.lastIndex) -element.bottom.roundToInt() else 0
         }
         element.view.requestLayout()
     }
