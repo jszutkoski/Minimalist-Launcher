@@ -18,7 +18,7 @@ class SettingsAppsPage(activity: SettingsActivity) : SettingsPage(activity) {
                 else -> limits.joinToString(", ") { (label, minutes) -> "$label ${DailyLimit.format(minutes)}" }
             },
             getString(R.string.daily_limits_desc),
-        ) { if (limits.isNotEmpty() && !ScreenTime.hasAccess(activity)) SystemActions.openUsageAccess(activity) else pickLimitedApp() }
+        ) { if (limits.isNotEmpty() && !ScreenTime.hasAccess(activity)) askForUsage() else pickLimitedApp() }
         // Uninstalled apps stay listed in the sheet, to be cleared, but aren't counted here.
         val hiddenCount = if (repo.loaded) prefs.hidden.count { repo.find(it) != null } else prefs.hidden.size
         row(
@@ -59,7 +59,14 @@ class SettingsAppsPage(activity: SettingsActivity) : SettingsPage(activity) {
             if (!chosen.remove(app.key)) chosen += app.key
             prefs.pauseApps = chosen.toSet()
         }
-        sheet.onDismiss = { render() }
+        showSheet(sheet, getString(R.string.pause))
+    }
+
+    /** Limits without the access to count them by: allow it, or still go and change them. */
+    private fun askForUsage() {
+        val sheet = Sheet(activity, getString(R.string.daily_limits))
+        sheet.option(getString(R.string.permission_allow)) { SystemActions.openUsageAccess(activity) }
+        sheet.option(getString(R.string.daily_limits_change), Palette.SECONDARY) { pickLimitedApp() }
         sheet.show()
     }
 

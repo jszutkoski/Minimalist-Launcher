@@ -2,6 +2,8 @@ package com.jszutkoski.launcher
 
 import android.view.View
 import android.view.View.MeasureSpec
+import android.widget.EditText
+import android.widget.ListView
 import android.widget.ScrollView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,5 +76,25 @@ class SheetTest {
             MeasureSpec.makeMeasureSpec(10_000, MeasureSpec.AT_MOST),
         )
         assertEquals(sheet.column.measuredHeight, card.measuredHeight)
+    }
+
+    @Test
+    fun anAppIsFoundInTheListByItsName() {
+        val host = activity()
+        val picked = mutableListOf<App>()
+        val sheet = Sheet(host, "Apps").apply {
+            appList(listOf(testApp("Agenda"), testApp("Câmera"), testApp("Mapas"))) { picked += it }
+            show()
+        }
+        val list = sheet.column.views().filterIsInstance<ListView>().single()
+        val search = sheet.column.views().filterIsInstance<EditText>().single()
+        assertEquals(3, list.adapter.count)
+        search.setText("came")
+        assertEquals(1, list.adapter.count)
+        list.performItemClick(null, 0, 0)
+        assertEquals(listOf("Câmera"), picked.map { it.label })
+        search.setText("")
+        assertEquals(3, list.adapter.count)
+        sheet.dialog.dismiss()
     }
 }

@@ -22,13 +22,6 @@ enum class AppLanguage(val tag: String, val label: String) {
             return entries.firstOrNull { it.tag.substringBefore('-') == chosen.language }
         }
 
-        /** The phone's, then each language in turn, then the phone's again. */
-        fun after(current: AppLanguage?): AppLanguage? = when (current) {
-            null -> entries.first()
-            entries.last() -> null
-            else -> entries[current.ordinal + 1]
-        }
-
         /** Android keeps it and redraws the open screens in it. */
         fun set(context: Context, language: AppLanguage?) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return

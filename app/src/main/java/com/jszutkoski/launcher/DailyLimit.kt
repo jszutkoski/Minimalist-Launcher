@@ -23,13 +23,13 @@ object DailyLimit {
         return context.getString(R.string.pause_usage, ScreenTime.format(day.time), opens)
     }
 
-    /** The limits for [app], the current one bright; [done] once one is chosen. */
+    /** The limits for [app], the current one marked; [done] once one is chosen. */
     fun choose(activity: Activity, prefs: Prefs, app: App, done: () -> Unit = {}) {
         val current = prefs.dailyLimits[app.key]
         Sheet(activity, activity.getString(R.string.limit_title, app.label)).apply {
             (listOf<Int?>(null) + CHOICES).forEach { minutes ->
                 val label = minutes?.let(::format) ?: activity.getString(R.string.limit_none)
-                option(label, if (minutes == current) Palette.TEXT else Palette.SECONDARY) {
+                choice(label, minutes == current) {
                     prefs.dailyLimits = if (minutes == null) prefs.dailyLimits - app.key else prefs.dailyLimits + (app.key to minutes)
                     // Nothing to count it by without usage access: Android's page to allow it.
                     if (minutes != null && !ScreenTime.hasAccess(activity)) SystemActions.openUsageAccess(activity)

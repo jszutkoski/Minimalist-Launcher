@@ -13,10 +13,12 @@ class SettingsMainPage(activity: SettingsActivity) : SettingsPage(activity) {
         ) { SystemActions.openAppInfo(activity) }
         // Android 13 and later keep a language for each app; before that, only the phone's.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val current = AppLanguage.current(activity)
-            row(getString(R.string.language), current?.label ?: getString(R.string.language_system)) {
-                AppLanguage.set(activity, AppLanguage.after(current))
-            }
+            choiceRow(
+                getString(R.string.language),
+                listOf(null) + AppLanguage.entries,
+                AppLanguage.current(activity),
+                label = { it?.label ?: getString(R.string.language_system) },
+            ) { AppLanguage.set(activity, it) }
         }
         row(getString(R.string.privacy), getString(R.string.privacy_value)) { SystemActions.openPrivacyPolicy(activity) }
     }

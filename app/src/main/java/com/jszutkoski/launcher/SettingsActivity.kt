@@ -127,7 +127,11 @@ class SettingsActivity : Activity() {
         renders++
         content.removeAllViews()
         content.addView(
-            text(getString(page?.title ?: R.string.settings), 40f, fontWeight = 200).apply { setPadding(0, 0, 0, dp(20)) },
+            text(getString(page?.title ?: R.string.settings), 40f, fontWeight = 200).apply {
+                // Whole, on a second line when it is long or the text is large.
+                isSingleLine = false
+                setPadding(0, 0, 0, dp(20))
+            },
         )
         shown.build()
     }

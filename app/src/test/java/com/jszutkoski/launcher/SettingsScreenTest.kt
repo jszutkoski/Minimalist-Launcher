@@ -74,6 +74,7 @@ class SettingsScreenTest {
         activity.tap(R.string.page_standby)
         assertEquals(StandbyBrightness.SYSTEM, Prefs(activity).standbyBrightness)
         activity.tap(R.string.standby_brightness)
+        chooseText("10%")
         assertEquals(StandbyBrightness.TEN, Prefs(activity).standbyBrightness)
         assertTrue(activity.content().textViews().any { it.text == "10%" })
     }
@@ -83,6 +84,7 @@ class SettingsScreenTest {
         val activity = controller.get()
         assertEquals(null, AppLanguage.current(activity))
         activity.tap(R.string.language)
+        chooseText("Português (Brasil)")
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.current(activity))
     }
 
@@ -91,8 +93,7 @@ class SettingsScreenTest {
         val sheet = ShadowDialog.getLatestDialog()
         assertTrue(sheet.isShowing)
         val text = getString(option)
-        sheet.window!!.decorView.textViews().first { it.text == text }.performClick()
-        idle()
+        chooseText(text)
     }
 
     @Test
@@ -121,8 +122,10 @@ class SettingsScreenTest {
         val activity = controller.get()
         activity.tap(R.string.page_clock)
         activity.tap(R.string.clock_design)
+        activity.choose(R.string.clock_analog)
         assertEquals(ClockDesign.ANALOG, Prefs(activity).clockLook(ClockScreen.HOME).design)
         activity.tap(R.string.clock_design)
+        activity.choose(R.string.clock_digital)
         assertEquals(ClockDesign.DIGITAL, Prefs(activity).clockLook(ClockScreen.HOME).design)
     }
 
@@ -133,8 +136,11 @@ class SettingsScreenTest {
         fun previewHeight() = activity.content().views().filterIsInstance<FrameLayout>().single { it.layoutParams.height > 0 }.layoutParams.height
         val before = previewHeight()
         activity.tap(R.string.clock_size)
+        activity.choose(SizeStep.entries.last().label)
         activity.tap(R.string.clock_design)
+        activity.choose(R.string.clock_analog)
         activity.tap(R.string.date_position)
+        activity.choose(R.string.date_below)
         assertEquals(before, previewHeight())
     }
 
@@ -144,8 +150,10 @@ class SettingsScreenTest {
         assertEquals(DatePosition.ABOVE, Prefs(activity).clockLook(ClockScreen.HOME).date)
         activity.tap(R.string.page_clock)
         activity.tap(R.string.date_position)
+        activity.choose(R.string.date_below)
         assertEquals(DatePosition.BELOW, Prefs(activity).clockLook(ClockScreen.HOME).date)
         activity.tap(R.string.date_position)
+        activity.choose(R.string.date_hidden)
         assertEquals(DatePosition.HIDDEN, Prefs(activity).clockLook(ClockScreen.HOME).date)
     }
 
@@ -157,6 +165,7 @@ class SettingsScreenTest {
         val before = previewHeight()
         assertEquals(HomeLayout.CLASSIC, Prefs(activity).homeLayout)
         activity.tap(R.string.home_layout)
+        activity.choose(R.string.layout_panel)
         assertEquals(HomeLayout.PANEL, Prefs(activity).homeLayout)
         // Always digital, the date always above: those two choices go, and nothing moves.
         val texts = activity.content().textViews().map { it.text.toString() }
@@ -219,7 +228,9 @@ class SettingsScreenTest {
 
     /** Taps the sheet option reading [text]. */
     private fun chooseText(text: String) {
-        ShadowDialog.getLatestDialog().window!!.decorView.textViews().first { it.text == text }.performClick()
+        val option = ShadowDialog.getLatestDialog().window!!.decorView.textViews().first { it.text == text }
+        // An option with a note is the clickable parent of both.
+        (if (option.hasOnClickListeners()) option else option.parent as View).performClick()
         idle()
     }
 
@@ -251,7 +262,7 @@ class SettingsScreenTest {
         val texts = controller.get().content().textViews().map { it.text.toString() }
         assertEquals("Configurações", texts.first())
         assertTrue("Tela inicial" in texts)
-        assertTrue("Descanso" in texts)
+        assertTrue("Relógio de cabeceira" in texts)
     }
 
     @Test
@@ -260,5 +271,42 @@ class SettingsScreenTest {
         val before = activity.renders
         activity.tap(R.string.page_clock)
         assertEquals(before + 1, activity.renders)
+    }
+
+    @Test
+    fun aListOfValuesMarksTheCurrentOneAndChangesNothingWhenClosed() {
+        val activity = controller.get()
+        activity.tap(R.string.page_home)
+        activity.tap(R.string.status_bar)
+        val sheet = ShadowDialog.getLatestDialog()
+        val selected = sheet.window!!.decorView.views().filter { it.isSelected && it.hasOnClickListeners() }
+        assertEquals(1, selected.size)
+        assertTrue(selected.single().textViews().any { it.text == activity.getString(Prefs(activity).statusBar.label) })
+        val before = Prefs(activity).statusBar
+        sheet.dismiss()
+        idle()
+        assertEquals(before, Prefs(activity).statusBar)
+    }
+
+    @Test
+    fun aFeatureWaitingForItsPermissionCanBeTurnedOff() {
+        val activity = controller.get()
+        Prefs(activity).notificationDots = true
+        activity.tap(R.string.page_home)
+        activity.tap(R.string.dots)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        activity.choose(R.string.permission_turn_off)
+        assertFalse(Prefs(activity).notificationDots)
+        Prefs(activity).notificationDots = true
+        activity.render()
+        activity.tap(R.string.dots)
+        activity.choose(R.string.permission_allow)
+        assertTrue(shadowOf(activity).nextStartedActivity != null)
+        assertTrue(Prefs(activity).notificationDots)
+    }
+
+    @Test
+    fun theGesturesAreListedOnePerLine() {
+        assertEquals(5, controller.get().getString(R.string.gestures_help).lines().size)
     }
 }
