@@ -350,4 +350,29 @@ class ChargerScreenTest {
         idle()
         assertTrue(clock.content().textViews().any { it.text == "14°" })
     }
+
+    @Test
+    fun theScreenTurnedBackOnKeepsTheClockAway() {
+        Prefs(app).standbyWhenCharging = true
+        phone(secure = true, locked = true)
+        charging()
+        ChargerActivity.startWhenLocked(app)
+        idle(1_000)
+        // Power again a second later, to type the PIN: nothing comes over it.
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
+        assertNull(startedClock())
+        // The next time the screen goes off, it does.
+        ChargerActivity.startWhenLocked(app)
+        assertTrue(startedClock() != null)
+    }
+
+    @Test
+    fun pluggingInTurnsTheScreenOnAndTheClockStillComes() {
+        Prefs(app).standbyWhenCharging = true
+        phone(secure = true, locked = true)
+        charging()
+        ChargerActivity.onPlugged(app)
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
+        assertTrue(startedClock() != null)
+    }
 }

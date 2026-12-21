@@ -218,6 +218,13 @@ class MainActivity : Activity(), SwipeLayout.Listener, AppDrawerView.Callbacks {
         if (progress > 0f) closeDrawer(animate = true)
     }
 
+    @Deprecated("The framework's own way to hear a prompt's answer; there is no AndroidX here for the newer one.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        SystemActions.onHomeAnswer(this, requestCode, resultCode)
+    }
+
     override fun onDestroy() {
         Sheet.dismissAll(this)
         repo.stop()

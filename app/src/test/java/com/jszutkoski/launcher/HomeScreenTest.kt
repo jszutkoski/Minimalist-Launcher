@@ -1,9 +1,12 @@
 package com.jszutkoski.launcher
 
+import android.app.Activity
 import android.app.AppOpsManager
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.os.Process
+import android.provider.Settings
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
@@ -176,5 +179,18 @@ class HomeScreenTest {
             idle()
         }
         assertTrue(activity.pause().textViews().any { it.text == usage && it.visibility == View.VISIBLE })
+    }
+
+    @Test
+    fun onceRefusedAsHomeTheNextTapOpensAndroidsOwnPage() {
+        shadowOf(app.getSystemService(RoleManager::class.java)).addAvailableRole(RoleManager.ROLE_HOME)
+        val activity = home().get()
+        fun tap(): String? {
+            activity.content().textViews().single { it.text == app.getString(R.string.set_as_home) }.performClick()
+            return shadowOf(activity).nextStartedActivityForResult?.intent?.action
+        }
+        assertEquals("android.app.role.action.REQUEST_ROLE", tap())
+        SystemActions.onHomeAnswer(activity, 1, Activity.RESULT_CANCELED)
+        assertEquals(Settings.ACTION_HOME_SETTINGS, tap())
     }
 }

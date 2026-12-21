@@ -109,6 +109,11 @@ class Prefs(context: Context) {
 
     fun setAskedFor(permission: String) = prefs.edit().putBoolean("$KEY_ASKED$permission", true).apply()
 
+    /** Android's "use as home app" prompt was turned down the last time it was asked for. */
+    var homeRefused: Boolean
+        get() = prefs.getBoolean(KEY_HOME_REFUSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_HOME_REFUSED, value).apply()
+
     /** Bring up the keyboard together with the app list. */
     var showKeyboard: Boolean
         get() = prefs.getBoolean(KEY_SHOW_KEYBOARD, true)
@@ -178,7 +183,7 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_DOUBLE_TAP_LOCK, false)
         set(value) = prefs.edit().putBoolean(KEY_DOUBLE_TAP_LOCK, value).apply()
 
-    /** Bedside clock after a short idle on the home screen while charging. */
+    /** The bedside clock lit over the lock screen each time the phone locks on the charger. */
     var standbyWhenCharging: Boolean
         get() = prefs.getBoolean(KEY_STANDBY, true)
         set(value) = prefs.edit().putBoolean(KEY_STANDBY, value).apply()
@@ -203,7 +208,7 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_STANDBY_ON_WAKE, false)
         set(value) = prefs.edit().putBoolean(KEY_STANDBY_ON_WAKE, value).apply()
 
-    /** The WhatsApp and email glyphs on standby also over the lock screen, not only once unlocked. */
+    /** The notification icons on the bedside clock also over the lock screen, not only once unlocked. */
     var lockScreenGlyphs: Boolean
         get() = prefs.getBoolean(KEY_LOCK_SCREEN_GLYPHS, true)
         set(value) = prefs.edit().putBoolean(KEY_LOCK_SCREEN_GLYPHS, value).apply()
@@ -283,6 +288,7 @@ class Prefs(context: Context) {
         private const val KEY_CONTACT_SEARCH = "contact_search"
         private const val KEY_WEATHER = "weather"
         private const val KEY_ASKED = "asked_"
+        private const val KEY_HOME_REFUSED = "home_refused"
         private const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
         private const val KEY_STATUS_BAR = "status_bar"
         private const val KEY_CENTER_FAVORITES = "center_favorites"

@@ -71,8 +71,6 @@ class DockApps(private val context: Context, private val prefs: Prefs, private v
 
     fun shown(): List<String> = all().take(prefs.dockCount)
 
-    fun contains(app: App) = app.key in shown()
-
     val isFull get() = shown().size >= Prefs.MAX_DOCK
 
     fun label(entry: String): String = when (entry) {
