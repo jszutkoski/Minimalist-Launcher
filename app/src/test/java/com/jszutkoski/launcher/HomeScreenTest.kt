@@ -1,7 +1,9 @@
 package com.jszutkoski.launcher
 
+import android.app.AppOpsManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
+import android.os.Process
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.InputMethodManager
@@ -154,5 +156,25 @@ class HomeScreenTest {
     fun withoutTalkBackThereAreNoExtraButtons() {
         shadowOf(app.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(false)
         assertEquals(View.GONE, home().get().allApps().visibility)
+    }
+
+    @Test
+    fun thePauseSaysTheDaysUseWithScreenTimeOffOnHome() {
+        shadowOf(app.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_ALLOWED)
+        assertTrue(ScreenTime.hasAccess(app))
+        val instagram = testApp("Instagram")
+        Prefs(app).pauseApps = setOf(instagram.key)
+        Prefs(app).setScreenTime(ClockScreen.HOME, false)
+        val activity = home().get()
+        activity.openShortcut(instagram, shortcut())
+        val usage = DailyLimit.usageLine(app, ScreenTime.AppDay(0, 0))
+        // Read off the main thread: given a moment to come back.
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < deadline && activity.pause().textViews().none { it.text == usage }) {
+            Thread.sleep(20)
+            idle()
+        }
+        assertTrue(activity.pause().textViews().any { it.text == usage && it.visibility == View.VISIBLE })
     }
 }

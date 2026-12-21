@@ -85,7 +85,8 @@ object Calculator {
     /**
      * A number as typed, with either mark: "1.500" is fifteen hundred in Brazil and "1,500" in
      * English; "2,5" and "2.5" are two and a half anywhere. A lone mark is a thousands mark only
-     * when it is the local one and three digits follow it. Throws when it is no number.
+     * when it is the local one and three digits follow it, and never after a zero: "0.500" is a
+     * half anywhere. Throws when it is no number.
      */
     fun number(token: String, decimal: Char): Double {
         val grouping = if (decimal == ',') '.' else ','
@@ -97,7 +98,7 @@ object Calculator {
             else -> {
                 val mark = if (dots > 0) '.' else ','
                 val parts = token.split(mark)
-                val grouped = parts.first().length in 1..3 && parts.drop(1).all { it.length == 3 }
+                val grouped = parts.first().length in 1..3 && !parts.first().startsWith('0') && parts.drop(1).all { it.length == 3 }
                 when {
                     parts.size > 2 -> if (grouped) null else throw IllegalArgumentException(token)
                     mark == grouping && grouped -> null

@@ -75,11 +75,15 @@ class ChargerActivity : Activity() {
         override fun onReceive(context: Context, intent: Intent) = updateBattery(intent)
     }
 
-    /** Each minute, the time; and the alarm, which drops its weekday once it is less than a day away. */
+    /**
+     * Each minute, the time; the alarm, which drops its weekday once it is less than a day away;
+     * and the weather, as the clock stays up all night without ever coming back to the front.
+     */
     private val minuteReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             view.refreshClock()
             showAlarm()
+            if (showing) showWeather()
         }
     }
 

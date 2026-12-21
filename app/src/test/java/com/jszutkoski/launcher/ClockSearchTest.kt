@@ -7,7 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ClockSearchTest {
-    private fun parse(query: String) = ClockSearch.parse(query)
+    /** At two in the morning, unless the hour matters. */
+    private fun parse(query: String, now: Int = 2 * 60) = ClockSearch.parse(query, now)
 
     @Test
     fun timersInEitherLanguage() {
@@ -30,7 +31,7 @@ class ClockSearchTest {
         assertEquals(listOf(Alarm(7, 0)), parse("alarme 7"))
         assertEquals(listOf(Alarm(7, 30)), parse("alarme 7:30"))
         assertEquals(listOf(Alarm(7, 30)), parse("Alarme às 7h30"))
-        assertEquals(listOf(Alarm(6, 0)), parse("alarme amanhã às 6h"))
+        assertEquals(listOf(Alarm(6, 0)), parse("alarme amanhã às 6h", now = 22 * 60))
         assertEquals(listOf(Alarm(19, 45)), parse("despertador 19:45"))
         assertEquals(listOf(Alarm(19, 0)), parse("alarme 7 da noite"))
         assertEquals(listOf(Alarm(7, 0)), parse("alarm 7am"))
@@ -89,5 +90,21 @@ class ClockSearchTest {
     fun aHugeTimerIsNoTimer() {
         // 2^32 + 60 seconds: as an Int it would wrap round to a one-minute timer.
         assertEquals(emptyList<ClockCommand>(), parse("timer 4294967356 s"))
+    }
+
+    @Test
+    fun anAlarmThatWouldRingOnAnotherDayOpensTheAlarmsInstead() {
+        val morning = 10 * 60
+        // Android has no day to give it: set now, it would ring tonight.
+        assertEquals(listOf(Page(alarms = true)), parse("alarme amanhã às 22h", morning))
+        assertEquals(listOf(Page(alarms = true)), parse("alarm tomorrow at 10pm", morning))
+        assertEquals(listOf(Page(alarms = true)), parse("amanhã 22:00", morning))
+        // Already past today: set now, it would ring tomorrow.
+        assertEquals(listOf(Page(alarms = true)), parse("alarme hoje às 6h", morning))
+        // The day it would ring anyway, or no day at all.
+        assertEquals(listOf(Alarm(6, 0)), parse("alarme amanhã às 6h", morning))
+        assertEquals(listOf(Alarm(22, 0)), parse("alarme hoje às 22h", morning))
+        assertEquals(listOf(Alarm(22, 0)), parse("alarme às 22h", morning))
+        assertEquals(listOf(Alarm(6, 0)), parse("alarme às 6h", morning))
     }
 }

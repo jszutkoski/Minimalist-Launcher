@@ -1,7 +1,9 @@
 package com.jszutkoski.launcher
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
@@ -11,6 +13,7 @@ import android.hardware.SensorManager
 import android.os.BatteryManager
 import android.os.Process
 import android.os.SystemClock
+import android.telephony.TelephonyManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -319,5 +322,32 @@ class ChargerScreenTest {
         charging()
         val clock = open()
         assertTrue(clock.content().textViews().none { it.contentDescription?.startsWith(app.getString(R.string.next_alarm, "")) == true && it.visibility == View.VISIBLE })
+    }
+
+    /** A reading as the weather keeps it, just taken: nothing is asked of the network. */
+    private fun reading(temperature: Int) {
+        app.getSharedPreferences("weather", Context.MODE_PRIVATE).edit()
+            .putInt("temperature", temperature)
+            .putInt("code", 0)
+            .putLong("time", System.currentTimeMillis())
+            .putString("unit", "celsius")
+            .commit()
+    }
+
+    @Test
+    fun theWeatherFollowsTheNightWithTheClockNeverLeaving() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        shadowOf(app.getSystemService(TelephonyManager::class.java)).setNetworkCountryIso("br")
+        Prefs(app).setWeather(ClockScreen.STANDBY, true)
+        phone(secure = true, locked = true)
+        charging()
+        reading(21)
+        val clock = open()
+        assertTrue(clock.content().textViews().any { it.text == "21°" })
+        // Hours later, still up: a minute goes by.
+        reading(14)
+        app.sendBroadcast(Intent(Intent.ACTION_TIME_TICK))
+        idle()
+        assertTrue(clock.content().textViews().any { it.text == "14°" })
     }
 }

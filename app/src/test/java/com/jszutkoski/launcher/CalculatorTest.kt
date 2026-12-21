@@ -73,4 +73,13 @@ class CalculatorTest {
         assertNull(br("1+" + "-".repeat(100_000) + "1"))
         assertNull(br("(".repeat(50_000) + "1"))
     }
+
+    @Test
+    fun aZeroBeforeTheMarkIsNeverThousands() {
+        assertEquals(1.5, br("0.500 + 1")!!, 0.0)
+        assertEquals(1.0, br("0.125*8")!!, 0.0)
+        assertEquals(1.5, br("0,500 + 1")!!, 0.0)
+        assertEquals(1.5, en("0,500 + 1")!!, 0.0)
+        assertEquals(1500.0, br("1.500 + 0")!!, 0.0)
+    }
 }

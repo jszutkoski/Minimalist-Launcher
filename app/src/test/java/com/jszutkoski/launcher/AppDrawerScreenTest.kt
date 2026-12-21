@@ -193,4 +193,17 @@ class AppDrawerScreenTest {
         assertEquals("", search.text.toString())
         assertEquals(5, items.size)
     }
+
+    @Test
+    fun anAppWhoseWholeNameIsTypedComesBeforeASearchInAnother() {
+        drawer.setApps(listOf("YouTube", "YouTube Music").map { testApp(it) })
+        type("youtube music")
+        assertEquals("YouTube Music", (items[0] as SearchResult.AppHit).app.label)
+        assertTrue(items[1] is SearchResult.InApp)
+        search.onEditorAction(EditorInfo.IME_ACTION_GO)
+        assertEquals(listOf("YouTube Music"), launched)
+        // Any more, and it is a search again.
+        type("youtube musica sertaneja")
+        assertTrue(items.first() is SearchResult.InApp)
+    }
 }

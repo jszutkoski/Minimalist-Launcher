@@ -18,15 +18,54 @@ object ScreenTime {
     }
 
     /**
-     * One activity coming to the foreground ([resumed]) or leaving it. [home] marks this
-     * launcher coming back, which means nothing else is in front any more, whatever events
-     * went missing.
+     * One activity coming to the foreground ([resumed]) or leaving it, by pausing or, a moment
+     * later, by being [stopped] out of sight. [home] marks this launcher coming back, which
+     * means nothing else is in front any more, whatever events went missing.
      */
-    class Change(val activity: String, val resumed: Boolean, val time: Long, val home: Boolean = false)
+    class Change(
+        val activity: String,
+        val resumed: Boolean,
+        val time: Long,
+        val home: Boolean = false,
+        val stopped: Boolean = false,
+    )
+
+    /**
+     * The activities in front as the changes go by. Known only by their class: a screen that
+     * opens another of its own kind (one product from another, say) comes as pause, resume,
+     * stop, and that stop is the first one's, not the one now in front. So a stop only settles
+     * a pause just seen, and closes by itself only what stopped with no pause (a crash). A pause
+     * may also never be followed by a stop (a dialog on top, then back), so it waits [STOP_MS].
+     */
+    private class Front {
+        private val open = HashSet<String>()
+        private val paused = HashMap<String, ArrayDeque<Long>>()
+
+        val isEmpty get() = open.isEmpty()
+
+        fun apply(change: Change) {
+            val activity = change.activity
+            val waiting = paused.getOrPut(activity) { ArrayDeque() }
+            while (waiting.isNotEmpty() && change.time - waiting.first() > STOP_MS) waiting.removeFirst()
+            when {
+                change.home -> open.clear()
+                change.resumed -> open += activity
+                !change.stopped -> {
+                    open -= activity
+                    waiting += change.time
+                }
+                waiting.isNotEmpty() -> waiting.removeFirst()
+                else -> open -= activity
+            }
+        }
+    }
 
     /** Activities resumed before this much ahead of midnight are still counted from midnight. */
     private const val LOOKBACK_MS = 6 * 60 * 60 * 1000L
     private const val CACHE_MS = 60 * 1000L
+
+    /** How long after a pause its stop can still come: Android gives up waiting at ten seconds. */
+    private const val STOP_MS = 15_000L
 
     /** Back in the same app within this, after a moment with none of its screens: the same visit. */
     private const val REOPEN_MS = 3_000L
@@ -78,12 +117,18 @@ object ScreenTime {
                 continue
             }
             if (only != null && event.packageName != only) continue
-            val resumed = when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> true
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> false
-                else -> continue
+            val type = event.eventType
+            if (type != UsageEvents.Event.ACTIVITY_RESUMED && type != UsageEvents.Event.ACTIVITY_PAUSED &&
+                type != UsageEvents.Event.ACTIVITY_STOPPED
+            ) {
+                continue
             }
-            changes += Change("${event.packageName}/${event.className}", resumed, event.timeStamp)
+            changes += Change(
+                "${event.packageName}/${event.className}",
+                resumed = type == UsageEvents.Event.ACTIVITY_RESUMED,
+                time = event.timeStamp,
+                stopped = type == UsageEvents.Event.ACTIVITY_STOPPED,
+            )
         }
         return changes
     }
@@ -94,18 +139,18 @@ object ScreenTime {
      * so a return within [REOPEN_MS] is the same visit, unless home came in between.
      */
     fun opens(changes: List<Change>, from: Long): Int {
-        val open = HashSet<String>()
+        val front = Front()
         var closedAt = Long.MIN_VALUE
         var count = 0
         for (change in changes.sortedBy { it.time }) {
+            val wasEmpty = front.isEmpty
+            front.apply(change)
             if (change.home) {
-                open.clear()
                 closedAt = Long.MIN_VALUE
-            } else if (change.resumed) {
+            } else if (wasEmpty && !front.isEmpty) {
                 val returning = closedAt != Long.MIN_VALUE && change.time - closedAt < REOPEN_MS
-                if (open.isEmpty() && !returning && change.time >= from) count++
-                open += change.activity
-            } else if (open.remove(change.activity) && open.isEmpty()) {
+                if (!returning && change.time >= from) count++
+            } else if (!wasEmpty && front.isEmpty) {
                 closedAt = change.time
             }
         }
@@ -118,21 +163,19 @@ object ScreenTime {
      * before it; one still open at the end counts until [until].
      */
     fun foreground(changes: List<Change>, from: Long, until: Long): Long {
-        val open = HashSet<String>()
+        val front = Front()
         var since = 0L
         var total = 0L
         for (change in changes.sortedBy { it.time }) {
-            if (change.home) {
-                if (open.isNotEmpty()) total += span(since, change.time, from, until)
-                open.clear()
-            } else if (change.resumed) {
-                if (open.isEmpty()) since = change.time
-                open += change.activity
-            } else if (open.remove(change.activity) && open.isEmpty()) {
+            val wasEmpty = front.isEmpty
+            front.apply(change)
+            if (wasEmpty && !front.isEmpty) {
+                since = change.time
+            } else if (!wasEmpty && front.isEmpty) {
                 total += span(since, change.time, from, until)
             }
         }
-        if (open.isNotEmpty()) total += span(since, until, from, until)
+        if (!front.isEmpty) total += span(since, until, from, until)
         return total
     }
 
