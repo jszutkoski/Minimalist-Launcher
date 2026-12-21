@@ -167,9 +167,6 @@ class ChargerActivity : BedsideActivity() {
         /** On its way: the screen just went off, and the clock follows once the phone is locked. */
         private var pending: Runnable? = null
 
-        private fun plugged(context: Context): Boolean =
-            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(BatteryState::from)?.plugged == true
-
         /** Over the lock screen, or on a phone with no screen lock: nothing there to guard. */
         fun canShow(context: Context): Boolean {
             val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return true
@@ -177,7 +174,7 @@ class ChargerActivity : BedsideActivity() {
         }
 
         /** Turned on in settings, and on the charger now. */
-        fun wanted(context: Context): Boolean = Prefs(context).standbyWhenCharging && plugged(context)
+        fun wanted(context: Context): Boolean = Prefs(context).standbyWhenCharging && BatteryState.now(context)?.plugged == true
 
         /**
          * At screen off on the charger (Minimalist's accessibility service hears it): the phone

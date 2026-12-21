@@ -253,4 +253,12 @@ class SettingsScreenTest {
         assertTrue("Tela inicial" in texts)
         assertTrue("Descanso" in texts)
     }
+
+    @Test
+    fun openingAPageBuildsItOnce() {
+        val activity = controller.get()
+        val before = activity.renders
+        activity.tap(R.string.page_clock)
+        assertEquals(before + 1, activity.renders)
+    }
 }
