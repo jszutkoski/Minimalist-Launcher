@@ -1,6 +1,8 @@
 package com.jszutkoski.launcher
 
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
 import kotlin.math.PI
@@ -27,6 +29,10 @@ class BatteryState(val fraction: Float, val charging: Boolean, val plugged: Bool
     val tintsStatusBar get() = !charging && fraction <= TINTED_BATTERY
 
     companion object {
+        /** The charge right now: a sticky broadcast answers at once, with no receiver kept. */
+        fun now(context: Context): BatteryState? =
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::from)
+
         /** Null when the broadcast carries no usable level. */
         fun from(intent: Intent): BatteryState? {
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
