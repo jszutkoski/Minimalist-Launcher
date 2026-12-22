@@ -6,7 +6,7 @@ plugins {
 }
 
 /** The last version released; builds in between are named after it. */
-val BASE_VERSION = "1.2"
+val BASE_VERSION = "1.3"
 
 android {
     namespace = "com.jszutkoski.launcher"
